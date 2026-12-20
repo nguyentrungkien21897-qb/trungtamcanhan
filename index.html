@@ -6202,7 +6202,7 @@ function pinPad(want) {
     + '<div class="lk">' + lockIco(0) + '</div><h2>Nhập mã PIN</h2><p>Để mở <b>' + esc(nm) + '</b> và các mục khác</p>'
     + '<div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="msg" role="status" aria-live="polite"></div>'
     + '<div class="keys">' + keys.map(k => k === '' ? '<span></span>' : k === 'del' ? '<button class="del" data-act="pinKey" data-k="del" aria-label="Xoá một số"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>' : '<button data-act="pinKey" data-k="' + k + '">' + k + '</button>').join('') + '</div>'
-    + (host.pin.demo ? '<div class="demo">Bản xem thử · mã PIN mẫu: <b>1234</b></div>' : '<div class="demo">Mã PIN đặt ở ô <b>fin_pin</b> (bảng Settings trên Google Sheet)</div>')
+    + (host.pin.demo ? '<div class="demo">Bản xem thử · mã PIN mẫu: <b>1234</b></div>' : '')
     + '</div>';
   layer.appendChild(ov); ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
   const b = ov.querySelector('.keys button'); if (b && HOVER_FINE()) setTimeout(() => { try { b.focus({ preventScroll: true }); b.blur(); } catch (e) {} }, 30);
@@ -6229,7 +6229,7 @@ function pinCheck(code) {
       PIN.busy = false; if (!$('.fin-pin', layer)) return;
       if (ok) {
         pinDots('ok'); const p = $('.fin-pin', layer); p.classList.add('open'); p.querySelector('.lk').innerHTML = lockIco(1);
-        setTimeout(() => { PIN.open = true; PIN.last = Date.now(); PIN.digits = ''; closeModal(); go(PIN.want); if (r && r.unset) toast('Bạn chưa đặt mã PIN: thêm dòng fin_pin vào bảng Settings'); }, 420);
+        setTimeout(() => { PIN.open = true; PIN.last = Date.now(); PIN.digits = ''; closeModal(); go(PIN.want); if (r && r.unset) toast('Chưa có mã PIN Chi tiêu'); }, 420);
       } else {
         pinDots('bad'); pinMsg('Mã PIN chưa đúng, thử lại nhé', true);
         try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
