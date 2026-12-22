@@ -12539,7 +12539,7 @@ new MutationObserver(() => { document.querySelectorAll('.rc-box:not([hidden])').
 
 /* ---- tooltip nhiều dòng + nhãn "còn ngày" ---- */
 
-function cvCnt(d) { const e = cvEvs(d).length, r = cvRems(d).length; return '<span class="cnt">' + (e || r ? (e ? '<b>' + e + '</b> sự kiện' : '') + (e && r ? ' · ' : '') + (r ? '<b>' + r + '</b> việc' : '') : 'Trống') + '</span>'; }
+function cvCnt(d) { const e = cvEvs(d).length, r = cvRems(d).length; return '<span class="cnt">' + (e || r ? (e ? '<b>' + e + '</b> sự kiện' : '') + (e && r ? ' · ' : '') + (r ? '<b>' + r + '</b> việc' : '') : '') + '</span>'; }
 /* (đóng IIFE chính đã chuyển sang 900_tail.html) */
 
 /* ===================== ĐỢT 3 · A3: thanh điều hướng ===================== */
