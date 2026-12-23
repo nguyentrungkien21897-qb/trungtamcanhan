@@ -1001,6 +1001,14 @@ input:focus, select:focus, textarea:focus { background: color-mix(in srgb, var(-
 .dock.lg-live:hover { transform: none; }
 /* Thanh điều hướng luôn nằm trên mọi khối nội dung (Safari/WebKit đôi khi vẽ khối có kính mờ đè lên) */
 #root { isolation: isolate; }
+/* Thanh điều hướng, nút nổi, chú thích nằm ở "lớp trên cùng" của trình duyệt (Popover API): luôn trên mọi nội dung, không phụ thuộc z-index. */
+#dock[popover], .fabs[popover], #tip[popover], #peek[popover] { margin: 0; border: 0; overflow: visible; }
+#dock[popover] { top: auto; right: auto; }
+.fabs[popover] { top: auto; left: auto; padding: 0; background: none; color: inherit; width: auto; height: auto; }
+#tip[popover], #peek[popover] { right: auto; bottom: auto; color: var(--ink); }
+/* khi có hộp thoại/xem ảnh thì ẩn thanh điều hướng (vì nó nằm trên cùng) */
+body.has-modal #dock, body:has(.ov:not(.out)) #dock, body:has(.fin-ov) #dock, body:has(.lb) #dock { opacity: 0 !important; visibility: hidden; pointer-events: none !important; transition: opacity .18s, visibility 0s .18s; }
+body:has(.fin-ov) .fabs, body:has(.lb) .fabs { opacity: 0 !important; pointer-events: none !important; }
 #dock.dock { isolation: isolate; will-change: transform; -webkit-transform: translateZ(0); }
 .fabs { isolation: isolate; will-change: transform; -webkit-transform: translateZ(0); }
 @keyframes dockIn { from { opacity: 0; transform: translateY(40px) scale(.9); } to { opacity: 1; transform: none; } }
@@ -7682,7 +7690,12 @@ function ensureChrome() {
     '<div class="fabs"><button id="sfab" class="sfab lg lg-strong lg-live" data-act="search" data-tip="Tìm kiếm (Ctrl/⌘ + K)" data-tip-pos="left" aria-label="Tìm kiếm">' + ic('search') + '</button><button id="qfab" class="qfab lg-live lg-lens" data-act="quick" data-tip="Ghi chú nhanh (Ctrl/⌘ + J)" data-tip-pos="left" aria-label="Ghi chú nhanh">' + ic('plus') + '</button></div>' +
     '<div id="tip" class="tip" aria-hidden="true"><span></span></div><div id="peek" class="peek lg lg-strong" aria-hidden="true"></div>');
   const dock = $('dock');
-  
+  /* đưa vào lớp trên cùng theo thứ tự: dock, nút nổi, rồi chú thích (chú thích phải nằm trên dock) */
+  try {
+    [dock, document.querySelector('.fabs'), $('tip'), $('peek')].forEach(el => {
+      if (el && el.showPopover) { el.setAttribute('popover', 'manual'); el.showPopover(); }
+    });
+  } catch (e) {}
 }
 const LG_REFRACT = (() => {
   try {
