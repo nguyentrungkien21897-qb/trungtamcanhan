@@ -13369,7 +13369,7 @@ const LN_MC = {};
 function ln_meta(note) {
   note = String(note || ''); if (note.indexOf('Lặp âm') < 0 && note.indexOf('Nhắc trước') < 0 && note.indexOf('Năm gốc') < 0) return { rec: '', rem: 0, base: '', rest: note };
   if (LN_MC[note]) return LN_MC[note];
-  const m = { rec: '', rem: 0, base: '' };
+  const m = { rec: '', rem: /^Lặp âm: *(S:y|L:y)/m.test(note) ? 1 : 0, base: '' };
   const rest = note.replace(/^(Lặp âm|Nhắc trước|Năm gốc): *(.*)(\n|$)/gm, (a, k, v) => { if (k === 'Lặp âm') m.rec = v.trim(); else if (k === 'Nhắc trước') m.rem = parseInt(v, 10) || 0; else m.base = (v.match(/\d{4}/) || [''])[0]; return ''; }).replace(/\n+$/, '');
   m.rest = rest; return LN_MC[note] = m;
 }
@@ -13486,7 +13486,7 @@ cvSaveEvent = function () {
       const d0 = $('cv_date').value; if (!d0) { toast('Hãy chọn ngày'); return; }
       if (r.t !== 'S') { const nx = ln_next({ r, b: { date: d0 } }, d0, 800); if (!nx) { toast('Không tìm thấy ngày âm lịch này, hãy kiểm tra lại'); return; } $('cv_date').value = nx; }
       lines.push('Lặp âm: ' + ln_code(r));
-      const rem = +$('ln_rem').value; if (rem) lines.push('Nhắc trước: ' + rem + ' ngày');
+      const rem = +$('ln_rem').value; lines.push('Nhắc trước: ' + rem + ' ngày');
       const base = $('ln_base').value.trim(); if (/^\d{4}$/.test(base)) lines.push('Năm gốc: ' + base);
     }
     const rest = ln_meta(ta.value).rest; ta.value = (rest ? rest + (lines.length ? '\n' : '') : '') + lines.join('\n');
