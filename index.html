@@ -999,6 +999,10 @@ input:focus, select:focus, textarea:focus { background: color-mix(in srgb, var(-
   animation: dockIn .8s var(--spring) both; cursor: default;
 }
 .dock.lg-live:hover { transform: none; }
+/* Thanh điều hướng luôn nằm trên mọi khối nội dung (Safari/WebKit đôi khi vẽ khối có kính mờ đè lên) */
+#root { isolation: isolate; }
+#dock.dock { isolation: isolate; will-change: transform; -webkit-transform: translateZ(0); }
+.fabs { isolation: isolate; will-change: transform; -webkit-transform: translateZ(0); }
 @keyframes dockIn { from { opacity: 0; transform: translateY(40px) scale(.9); } to { opacity: 1; transform: none; } }
 .dock-ind { position: absolute; left: 0; top: 7px; bottom: 7px; width: 46px; border-radius: 999px; pointer-events: none; z-index: 0; opacity: 0; will-change: transform;
   transition: transform .62s cubic-bezier(.34, 1.5, .5, 1), width .5s cubic-bezier(.34, 1.4, .5, 1), opacity .25s; }
