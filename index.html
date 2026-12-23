@@ -3601,7 +3601,9 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px!important;back
 .ln-up:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .ln-up>i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
 .ln-up .bd{flex:1;min-width:0;display:flex;flex-direction:column}.ln-up .bd b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln-up .bd small{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ln-up em{flex:none;font-style:normal;font-size:12px;font-weight:800;color:var(--ink2);text-align:right}
+.ln-up .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.ln-up em{flex:none;font-style:normal;font-size:11px;font-weight:800;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.ln-ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:2px 14px}
 .ln-up.prep em{color:#C2410C}.ln-up.now em{color:var(--ac)}
 .ln-up.prep{background:color-mix(in srgb,#E9790F 9%,transparent)}
 .ln-today{margin:0 0 14px}.ln-today h3 span{font-size:.6em;opacity:.6}
@@ -3616,6 +3618,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px!important;back
 .ln-chip.add{background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:700}.ln-chip.add svg{width:13px;height:13px}
 @media(max-width:700px){.ln-strip{flex-wrap:wrap}.ln-scroll{flex-basis:calc(100% - 80px)}.ln-acts{width:100%;overflow-x:auto;scrollbar-width:none}.ln-up em{font-size:11px}}
 .ln-cv .cvm-f{margin-bottom:12px}
+.ld-box{margin:4px 0 10px}.ld-box[hidden],.ln-on .ld-box{display:none}.ld-box select{width:100%}
 @media(max-width:700px){.ln-lunar{gap:6px}.ln-up em{font-size:10px}}
 </style>
 <style id="a3-look">
@@ -7082,6 +7085,20 @@ const PALETTE = ['#0A2472', '#1831D6', '#FF8A1F', '#E5484D', '#1D9A8A', '#7B2CBF
 /* màu dự án: 14 màu hợp với cả 6 chủ đề */
 const PROJ_COLORS = ['#1F3A8A', '#3B6FD4', '#0E7C86', '#2F8F6B', '#6B8E23', '#C99A2E', '#E08A3C', '#D9573F', '#C2416B', '#8A4F9E', '#5B4BC4', '#475569'];
 const PRI = [['1', 'Cao'], ['2', 'Trung bình'], ['3', 'Thấp']];
+/* mốc nhắc trước (cột lead, tính bằng phút, "d" = mặc định trong Cài đặt). Google Calendar chỉ nhận từ 5 phút trở lên */
+const LEADS = [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ'], ['120', '2 giờ'], ['180', '3 giờ'], ['1440', '1 ngày'], ['2880', '2 ngày'], ['4320', '3 ngày'], ['7200', '5 ngày'], ['10080', '1 tuần'], ['20160', '2 tuần']];
+function leadUi(r) {
+  const a = String(r.lead || 'd').split(',').filter(Boolean); const on = r.remind !== '0';
+  const extra = a.filter(x => x !== 'd' && !LEADS.some(l => l[0] === x)).map(x => [x, x + ' phút']);
+  return '<div class="ld-box" id="ld_box"' + (on ? '' : ' hidden') + '><div class="cvm-r"><div class="cvm-f"><label class="f" for="ld_1">Nhắc trước</label>' + sel('ld_1', [['d', 'Mặc định']].concat(LEADS, extra), a[0] || 'd') + '</div>' +
+    '<div class="cvm-f"><label class="f" for="ld_2">Nhắc thêm lần nữa</label>' + sel('ld_2', [['', 'Không']].concat(LEADS, extra), a[1] || '') + '</div></div>' +
+    '<small class="cvm-h">Việc cần có ngày thì máy mới báo. Mặc định: có giờ thì báo trước ' + esc(setting('remind_min', '10')) + ' phút, không có giờ thì báo lúc ' + esc(setting('task_default_time', '08:30')) + '.</small></div>';
+}
+function leadRead() {
+  const a = $('ld_1'), b = $('ld_2'); if (!a) return ''; const v = [a.value]; if (b && b.value && b.value !== a.value) v.push(b.value);
+  return v.length === 1 && v[0] === 'd' ? '' : v.join(',');
+}
+document.addEventListener('change', e => { if (e.target && (e.target.id === 'm_remind' || e.target.id === 'cv_remind')) { const b = $('ld_box'); if (b) b.hidden = !e.target.checked; } });
 const RECUR = [['none', 'Không lặp'], ['daily', 'Hằng ngày'], ['weekly', 'Hằng tuần'], ['monthly', 'Hằng tháng']];
 const NAV = [
   ['today', 'Hôm nay', 'sun'], ['cal', 'Lịch', 'cal'], ['proj', 'Dự án', 'cols'],
@@ -7203,6 +7220,8 @@ function save(table, row, opts) {
   opts = opts || {};
   if (table !== 'Settings' && !row.id) row.id = uid();
   if (table === 'Journal' || table === 'Knowledge') { row.updated = nowIso(); if (!row.created) row.created = row.updated; }
+  /* đổi cột bằng cách khác kéo thả: việc lên đầu cột mới */
+  if (table === 'Tasks' && !opts.keepOrder) { const o = byId('Tasks', row.id); if (o && o.status !== row.status) row.order = ''; }
   upsertLocal(table, row);
   if (table !== 'Trash' && table !== 'Settings' && typeof e3_unTrash === 'function') e3_unTrash(table, row.id);
   if (!opts.silent) render();
@@ -7381,6 +7400,7 @@ function demoRpc(action, p) {
     case 'saveMany': (p.rows || []).forEach(r => { const arr = tb[p.table]; const i = arr.findIndex(x => x.id === r.id); if (i >= 0) arr[i] = Object.assign({}, arr[i], r); else arr.push(r); }); return done({ ok: true });
     case 'remove': tb[p.table] = (tb[p.table] || []).filter(x => x.id !== p.id); return done({ ok: true });
     case 'projectDelete': { let n = 0; ['Tasks', 'Journal', 'Knowledge', 'Blocks'].forEach(t => (tb[t] || []).forEach(x => { if (x.project_id === p.id) { x.project_id = ''; n++; } })); tb.Projects = tb.Projects.filter(x => x.id !== p.id); return done({ ok: true, moved: n }); }
+    case 'taskReorder': (p.items || []).forEach(i => { const x = tb.Tasks.find(y => y.id === i.id); if (x) x.order = i.order; }); return done({ ok: true });
     case 'projectReorder': (p.ids || []).forEach((id, i) => { const x = tb.Projects.find(y => y.id === id); if (x) x.order = String(i + 1); }); return done({ ok: true });
     case 'imgUp': { const id = nid(); tb.Images.push({ id, file_id: 'demo', name: p.name || 'anh', created: nowIso(), w: p.w || '', h: p.h || '', bytes: '', thumb: p.thumb }); return done({ id, file_id: 'demo', name: p.name || 'anh' }); }
     case 'imgThumbs': { const o = {}; (p.ids || []).forEach(id => { const x = tb.Images.find(y => y.id === id); if (x) o[id] = { t: x.thumb, f: x.file_id, n: x.name }; }); return done(o); }
@@ -7548,7 +7568,7 @@ function openTask(id, def) {
     '<div><label class="f" for="m_dtime">Giờ (nếu có)</label><input type="time" id="m_dtime" value="' + esc(t.due_time || '') + '"></div></div>' +
     '<div class="tk-quick" data-pa-none="1"><button type="button" class="chip" data-pa="due" data-n="0">Hôm nay</button><button type="button" class="chip" data-pa="due" data-n="1">Ngày mai</button><button type="button" class="chip" data-pa="due" data-n="7">Tuần sau</button><button type="button" class="chip" data-pa="due" data-n="-1">Bỏ hạn</button></div>' +
     '<label class="f" for="m_recur">Lặp lại</label>' + recurSel('m_recur', t.recur || 'none') +
-    '<label class="chk tk-chk"><input type="checkbox" id="m_remind" ' + (t.remind === '1' ? 'checked' : '') + '> Nhắc qua Lịch (điện thoại sẽ báo)</label>' +
+    '<label class="chk tk-chk"><input type="checkbox" id="m_remind" ' + (t.remind !== '0' ? 'checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(t) +
     '<label class="chk tk-chk"><input type="checkbox" id="m_main" ' + (t.main_date === todayS() ? 'checked' : '') + '> Là một trong 3 việc chính hôm nay</label>' +
     '</div></div>' +
     '<div class="tk-del" id="tk_del" hidden><div class="tk-del-t"><b>Xóa việc này?</b><span>Việc sẽ biến mất khỏi mọi nơi và không khôi phục lại được.</span></div><button type="button" class="btn ghost sm" data-pa="taskdel-no">Giữ lại</button><button type="button" class="btn danger sm" data-pa="taskdel-yes" data-id="' + esc(id || '') + '">Xóa hẳn</button></div>' +
@@ -7562,7 +7582,6 @@ function saveTaskForm() {
   const title = $('m_title').value.trim(); if (!title) { toast('Hãy nhập tên việc'); $('m_title').focus(); return; }
   if (typeof attBusy === 'function' && attBusy('task')) { toast('Đang tải đính kèm, đợi một chút rồi bấm Lưu'); return; }
   const due = $('m_due').value; const remind = $('m_remind').checked;
-  if (remind && !due) { toast('Cần chọn hạn chót để bật nhắc'); return; }
   const today = todayS(); const wantMain = $('m_main').checked;
   if (wantMain && !(old && old.main_date === today)) {
     const cnt = S.db.Tasks.filter(x => x.main_date === today && x.id !== id).length;
@@ -7571,7 +7590,7 @@ function saveTaskForm() {
   const att = typeof attRead === 'function' ? attRead('task') : { images: (old && old.images) || '', files: (old && old.files) || '', links: (old && old.links) || '' };
   const row = Object.assign({}, old || {}, {
     id: id || uid(), title, notes: $('m_notes').value, project_id: $('m_proj').value, status: $('m_status').value,
-    priority: $('m_pri').value, recur: recurVal('m_recur'), due, due_time: $('m_dtime').value, remind: remind ? '1' : '',
+    priority: $('m_pri').value, recur: recurVal('m_recur'), due, due_time: $('m_dtime').value, remind: remind ? '1' : '0', lead: leadRead(),
     main_date: wantMain ? today : (old && old.main_date === today ? '' : (old ? old.main_date : '')),
     created: (old && old.created) || nowIso(),
     images: att.images, files: att.files, links: att.links
@@ -8503,15 +8522,19 @@ const CVI_ = {
 const cvi = n => '<svg class="i" viewBox="0 0 24 24">' + (CVI_[n] || '') + '</svg>';
 
 /* ---------- âm lịch + ngày lễ ---------- */
-const CV_SOL = { '1-1': ['Tết Dương lịch', 1], '14-2': ['Valentine', 0], '27-2': ['Thầy thuốc Việt Nam', 0], '8-3': ['Quốc tế Phụ nữ', 0], '26-3': ['Ngày thành lập Đoàn', 0], '30-4': ['Giải phóng miền Nam', 1], '1-5': ['Quốc tế Lao động', 1], '19-5': ['Sinh nhật Bác Hồ', 0], '1-6': ['Quốc tế Thiếu nhi', 0], '27-7': ['Thương binh liệt sĩ', 0], '2-9': ['Quốc khánh', 1], '10-10': ['Giải phóng Thủ đô', 0], '20-10': ['Phụ nữ Việt Nam', 0], '20-11': ['Nhà giáo Việt Nam', 0], '22-12': ['Thành lập Quân đội', 0], '24-12': ['Đêm Giáng sinh', 0], '25-12': ['Giáng sinh', 0] };
-const CV_LUN = { '1-1': ['Mùng 1 Tết', 1], '2-1': ['Mùng 2 Tết', 1], '3-1': ['Mùng 3 Tết', 1], '15-1': ['Rằm tháng Giêng', 0], '3-3': ['Tết Hàn thực', 0], '10-3': ['Giỗ Tổ Hùng Vương', 1], '15-4': ['Lễ Phật đản', 0], '5-5': ['Tết Đoan Ngọ', 0], '15-7': ['Lễ Vu Lan', 0], '15-8': ['Tết Trung thu', 0], '23-12': ['Ông Táo chầu trời', 0] };
+/* [tên, nghỉ]: 0 = không nghỉ, 1 = nghỉ lễ, số năm = được nghỉ từ năm đó */
+const CV_SOL = { '1-1': ['Tết Dương lịch', 1], '9-1': ['Học sinh, Sinh viên Việt Nam', 0], '3-2': ['Thành lập Đảng', 0], '14-2': ['Valentine', 0], '27-2': ['Thầy thuốc Việt Nam', 0], '8-3': ['Quốc tế Phụ nữ', 0], '20-3': ['Quốc tế Hạnh phúc', 0], '22-3': ['Nước Thế giới', 0], '26-3': ['Thành lập Đoàn', 0], '1-4': ['Cá tháng Tư', 0], '21-4': ['Sách và Văn hóa đọc', 0], '22-4': ['Trái Đất', 0], '30-4': ['Giải phóng miền Nam', 1], '1-5': ['Quốc tế Lao động', 1], '7-5': ['Chiến thắng Điện Biên Phủ', 0], '15-5': ['Thành lập Đội TNTP', 0], '19-5': ['Sinh nhật Bác Hồ', 0], '1-6': ['Quốc tế Thiếu nhi', 0], '5-6': ['Môi trường Thế giới', 0], '21-6': ['Báo chí Việt Nam', 0], '28-6': ['Gia đình Việt Nam', 0], '11-7': ['Dân số Thế giới', 0], '27-7': ['Thương binh Liệt sĩ', 2027], '28-7': ['Thành lập Công đoàn', 0], '19-8': ['Cách mạng tháng Tám', 0], '2-9': ['Quốc khánh', 1], '1-10': ['Quốc tế Người cao tuổi', 0], '10-10': ['Giải phóng Thủ đô', 0], '13-10': ['Doanh nhân Việt Nam', 0], '14-10': ['Thành lập Hội Nông dân', 0], '20-10': ['Phụ nữ Việt Nam', 0], '31-10': ['Halloween', 0], '9-11': ['Pháp luật Việt Nam', 0], '18-11': ['Thành lập Mặt trận Tổ quốc', 0], '19-11': ['Quốc tế Nam giới', 0], '20-11': ['Nhà giáo Việt Nam', 0], '23-11': ['Thành lập Hội Chữ thập đỏ', 0], '24-11': ['Văn hóa Việt Nam', 2026], '1-12': ['Phòng chống AIDS', 0], '19-12': ['Toàn quốc kháng chiến', 0], '22-12': ['Thành lập Quân đội', 0], '24-12': ['Đêm Giáng sinh', 0], '25-12': ['Giáng sinh', 0] };
+/* ngày tính theo thứ: [tháng, thứ mấy trong tháng (chủ nhật lần n), tên] */
+const CV_SUN = [[5, 2, 'Ngày của Mẹ'], [6, 3, 'Ngày của Cha']];
+const CV_LUN = { '1-1': ['Mùng 1 Tết', 1], '2-1': ['Mùng 2 Tết', 1], '3-1': ['Mùng 3 Tết', 1], '15-1': ['Rằm tháng Giêng', 0], '3-3': ['Tết Hàn thực', 0], '10-3': ['Giỗ Tổ Hùng Vương', 1], '15-4': ['Lễ Phật đản', 0], '5-5': ['Tết Đoan Ngọ', 0], '15-7': ['Lễ Vu Lan', 0], '15-8': ['Tết Trung thu', 0], '9-9': ['Tết Trùng Cửu', 0], '15-10': ['Tết Hạ Nguyên', 0], '23-12': ['Ông Táo chầu trời', 0] };
 const CVL = {};
 function cvInfo(d) {
   if (CVL[d]) return CVL[d];
   const dt = parse(d); let l;
   try { l = lunarOf(dt); } catch (e) { l = { d: 1, m: 1, y: dt.getFullYear(), leap: 0 }; }
   const hol = [];
-  const s = CV_SOL[dt.getDate() + '-' + (dt.getMonth() + 1)]; if (s) hol.push({ n: s[0], off: s[1] });
+  const s = CV_SOL[dt.getDate() + '-' + (dt.getMonth() + 1)]; if (s) hol.push({ n: s[0], off: s[1] > 1 ? (dt.getFullYear() >= s[1] ? 1 : 0) : s[1] });
+  if (dt.getDay() === 0) CV_SUN.forEach(x => { if (dt.getMonth() + 1 === x[0] && Math.ceil(dt.getDate() / 7) === x[1]) hol.push({ n: x[2], off: 0 }); });
   if (!l.leap) {
     const a = CV_LUN[l.d + '-' + l.m]; if (a) hol.push({ n: a[0], off: a[1] });
     if (l.m === 12 && l.d >= 29) { try { const nx = lunarOf(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1)); if (nx.d === 1 && nx.m === 1) hol.push({ n: 'Giao thừa', off: 1 }); } catch (e) {} }
@@ -8924,7 +8947,7 @@ function openEventModal(def) {
     '<div class="cvm-r"><div class="cvm-f"><label class="f">Dự án</label>' + projSel('cv_proj', b.project_id) + '</div><div class="cvm-f"><label class="f">Địa điểm</label><input type="text" id="cv_loc" placeholder="Phòng họp, quán cà phê…" value="' + esc(loc) + '"></div></div>' +
     '<div class="cvm-f"><label class="f">Ghi chú</label><textarea id="cv_note" style="min-height:64px" placeholder="Nội dung cần chuẩn bị, người tham dự…">' + esc(rest) + '</textarea></div>' +
     att +
-    '<label class="chk"><input type="checkbox" id="cv_remind"' + (b.remind === '1' ? ' checked' : '') + '> Nhắc qua Lịch iPhone, báo trước ' + esc(setting('remind_min', '10')) + ' phút</label>' +
+    '<label class="chk"><input type="checkbox" id="cv_remind"' + (b.remind !== '0' ? ' checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(b) +
     (old ? '<label class="chk"><input type="checkbox" id="cv_done"' + (b.done === '1' ? ' checked' : '') + '> Đã diễn ra / đã xong</label>' : '') +
     '</div><div class="m-foot">' + (old ? '<button class="btn danger" data-cv="mdel" data-k="ev">' + ic('trash') + 'Xóa</button>' : '') + '<span class="grow"></span><button class="btn ghost" data-act="close">Hủy</button><button class="btn" data-cv="msave" data-k="ev">Lưu</button></div></div>', true);
   const root = document.querySelector('.cvm'); if (typeof attBind === 'function' && root) attBind(root, 'ev');
@@ -8946,7 +8969,7 @@ function openReminderModal(def) {
     '<div class="cvm-r"><div class="cvm-f"><label class="f">Dự án</label>' + projSel('cv_proj', t.project_id) + '</div><div class="cvm-f"><label class="f">Lặp lại</label>' + recurSel('cv_recur', t.recur || 'none') + '</div></div>' +
     (old ? '<div class="cvm-f"><label class="f">Trạng thái</label>' + sel('cv_status', STATUS, t.status) + '</div>' : '') +
     '<div class="cvm-f"><label class="f">Ghi chú</label><textarea id="cv_note" style="min-height:64px" placeholder="Chi tiết cần nhớ…">' + esc(t.notes || '') + '</textarea></div>' + att +
-    '<label class="chk"><input type="checkbox" id="cv_remind"' + (t.remind === '1' ? ' checked' : '') + '> Nhắc qua Lịch iPhone (không có giờ thì báo lúc ' + esc(setting('task_default_time', '08:30')) + ')</label>' +
+    '<label class="chk"><input type="checkbox" id="cv_remind"' + (t.remind !== '0' ? ' checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(t) +
     '</div><div class="m-foot">' + (old ? '<button class="btn danger" data-cv="mdel" data-k="rem">' + ic('trash') + 'Xóa</button>' : '') + (old && old.project_id && typeof goTo === 'function' ? '<button class="btn ghost" data-cv="mproj" data-id="' + old.id + '">Mở trong Dự án</button>' : '') + '<span class="grow"></span><button class="btn ghost" data-act="close">Hủy</button><button class="btn" data-cv="msave" data-k="rem">Lưu</button></div></div>', true);
   const root = document.querySelector('.cvm'); if (typeof attBind === 'function' && root) attBind(root, 'rem');
   const ti = $('cv_title'); if (ti) setTimeout(() => ti.focus(), 30);
@@ -8962,7 +8985,7 @@ function cvSaveEvent() {
   const all = $('cv_all').checked; let s = $('cv_s').value, e = $('cv_e').value;
   if (all) { s = '00:00'; e = '23:59'; } else if (!s || !e || toMin(e) <= toMin(s)) { toast('Giờ kết thúc phải sau giờ bắt đầu'); return; }
   const loc = $('cv_loc').value.trim(), note = $('cv_note').value.trim(); const ck = document.querySelector('input[name="cv_cat"]:checked');
-  const row = Object.assign({ cal_id: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), date, start: s, end: e, category: ck ? ck.value : ((old && old.category) || ''), title, project_id: $('cv_proj').value, note: (loc ? 'Địa điểm: ' + loc + (note ? '\n' : '') : '') + note, remind: $('cv_remind').checked ? '1' : '', done: $('cv_done') ? ($('cv_done').checked ? '1' : '') : (old ? old.done : '') });
+  const row = Object.assign({ cal_id: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), date, start: s, end: e, category: ck ? ck.value : ((old && old.category) || ''), title, project_id: $('cv_proj').value, note: (loc ? 'Địa điểm: ' + loc + (note ? '\n' : '') : '') + note, remind: $('cv_remind').checked ? '1' : '0', lead: leadRead(), done: $('cv_done') ? ($('cv_done').checked ? '1' : '') : (old ? old.done : '') });
   cvAttach(row, 'ev'); closeModal(); save('Blocks', row); toast(old ? 'Đã lưu sự kiện' : 'Đã thêm sự kiện ngày ' + dm(date));
 }
 function cvSaveReminder() {
@@ -8971,7 +8994,7 @@ function cvSaveReminder() {
   const due = $('cv_date').value; if (!due) { toast('Hãy chọn ngày'); return; }
   const pr = document.querySelector('input[name="cv_pri"]:checked');
   const status = $('cv_status') ? $('cv_status').value : (old ? old.status : 'todo');
-  const row = Object.assign({ main_date: '', cal_id: '', order: '', done_at: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), title, notes: $('cv_note').value, project_id: $('cv_proj').value, priority: pr ? pr.value : '2', due, due_time: $('cv_t').value || '', recur: recurVal('cv_recur'), remind: $('cv_remind').checked ? '1' : '', status, created: (old && old.created) || nowIso() });
+  const row = Object.assign({ main_date: '', cal_id: '', order: '', done_at: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), title, notes: $('cv_note').value, project_id: $('cv_proj').value, priority: pr ? pr.value : '2', due, due_time: $('cv_t').value || '', recur: recurVal('cv_recur'), remind: $('cv_remind').checked ? '1' : '0', lead: leadRead(), status, created: (old && old.created) || nowIso() });
   if (status === 'done' && !(old && old.status === 'done')) row.done_at = nowIso(); if (status !== 'done') row.done_at = '';
   cvAttach(row, 'rem'); closeModal(); save('Tasks', row); toast(old ? 'Đã lưu nhắc việc' : 'Đã thêm nhắc việc ngày ' + dm(due));
 }
@@ -9265,6 +9288,9 @@ function pjWeek(list) {
 function sortTasks(a, b) {
   return (a.priority || '2').localeCompare(b.priority || '2') || (a.due || '9999').localeCompare(b.due || '9999') || (a.created || '').localeCompare(b.created || '');
 }
+/* thứ tự trong cột: việc chưa xếp tay nằm trên (theo cách cũ), việc đã kéo thả theo cột order */
+function colSort(base) { return (a, b) => { const x = +a.order || 0, y = +b.order || 0; return x && y ? x - y : x ? 1 : y ? -1 : base(a, b); }; }
+const DONE_SORT = (a, b) => (b.done_at || '').localeCompare(a.done_at || '');
 function pjFilterFn(k) {
   const today = todayS();
   if (k === 'late') return t => t.status !== 'done' && t.due && t.due < today;
@@ -9380,9 +9406,9 @@ function vProj() {
   const cutoff = addD(todayS(), -14);
   const cols = STATUS.map(st => {
     const all = tasks.filter(t => t.status === st[0]);
-    let items = shown.filter(t => t.status === st[0]).sort(sortTasks); let hidden = 0;
+    let items = shown.filter(t => t.status === st[0]).sort(colSort(sortTasks)); let hidden = 0;
     if (st[0] === 'done') {
-      items.sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+      items.sort(colSort(DONE_SORT));
       if (!S.showOldDone && pf === 'all') { const keep = items.filter(t => (t.done_at || '').slice(0, 10) >= cutoff); hidden = items.length - keep.length; items = keep; }
     }
     const share = total ? Math.round(all.length * 100 / total) : 0;
@@ -10733,9 +10759,10 @@ function vSet() {
     '<div class="set-row"><div class="l"><b>Tự động hằng tuần</b><span>Chủ nhật 20:00: tạo tổng kết tuần vào Nhật ký và sao lưu Sheet.</span></div><label class="sw"><input type="checkbox" data-change="trig" ' + (trig ? 'checked' : '') + '><i></i></label></div>' +
     (m.email ? '<div class="set-row"><div class="l"><b>Tài khoản</b><span>' + esc(m.email) + '</span></div></div>' : '') + '</div>';
   const cal = '<div class="card set-sec">' + setHead('bell', 'Nhắc nhở qua Lịch') +
-    '<div class="set-row"><div class="l"><b>Đồng bộ sang Google Calendar</b><span>Sự kiện và nhắc việc có bật "Nhắc" sẽ thành lịch trên Google Calendar. Thêm tài khoản Google vào app Lịch của iPhone để được báo.</span></div><label class="sw"><input type="checkbox" data-change="set" data-k="cal_sync" ' + (setting('cal_sync', '1') === '1' ? 'checked' : '') + '><i></i></label></div>' +
-    '<div class="set-row"><div class="l"><b>Nhắc trước</b></div>' + sel('s_rm', [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ']], setting('remind_min', '10'), 'data-change="set" data-k="remind_min"') + '</div>' +
+    '<div class="set-row"><div class="l"><b>Đồng bộ sang Google Calendar</b><span>Mọi sự kiện và việc có ngày đều tự sang Google Calendar ngay khi lưu, trừ mục bạn tắt "Báo trên điện thoại". Nên cài app Google Calendar trên điện thoại: app Lịch của iPhone thường cập nhật chậm từ 15 phút trở lên.</span></div><label class="sw"><input type="checkbox" data-change="set" data-k="cal_sync" ' + (setting('cal_sync', '1') === '1' ? 'checked' : '') + '><i></i></label></div>' +
+    '<div class="set-row"><div class="l"><b>Nhắc trước mặc định</b><span>Dùng khi mục không chọn mốc riêng.</span></div>' + sel('s_rm', [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ']], setting('remind_min', '10'), 'data-change="set" data-k="remind_min"') + '</div>' +
     '<div class="set-row"><div class="l"><b>Giờ nhắc cho việc chỉ có ngày hạn</b></div><input type="time" value="' + esc(setting('task_default_time', '08:30')) + '" data-change="set" data-k="task_default_time"></div>' +
+    '<div class="set-row"><div class="l"><b>Giờ báo sinh nhật, giỗ, kỷ niệm</b></div><input type="time" value="' + esc(setting('digest_time', '09:00')) + '" data-change="set" data-k="digest_time"></div>' +
     '<div class="set-row"><div class="l"><b>Đồng bộ lại tất cả</b><span>Dùng khi đổi giờ nhắc hoặc nghi ngờ lịch bị lệch.</span></div><button class="btn ghost sm" data-act="syncall">Đồng bộ lại</button></div></div>';
   const view = '<div class="card set-sec">' + setHead('cal', 'Lịch hiển thị') + '<div class="set-row"><div class="l"><b>Khung giờ hiển thị trong ngày</b><span>Từ giờ nào đến giờ nào trên lịch tuần và lịch ngày.</span></div>' +
     sel('s_ds', Array.from({ length: 12 }, (_, i) => [String(i), pad(i) + ':00']), setting('day_start', '5'), 'data-change="set" data-k="day_start"') + sel('s_de', Array.from({ length: 12 }, (_, i) => [String(i + 13), pad(i + 13) + ':00']), setting('day_end', '23'), 'data-change="set" data-k="day_end"') + '</div></div>';
@@ -11763,13 +11790,41 @@ document.addEventListener('drop', e => { const t = e.target; if (t && t.dataset 
 /* kéo thả thẻ Kanban */
 document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.kcard'); if (!c) return; S.dragTask = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.dataset.id); } catch (x) {} });
 document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('.kcard'); if (c) c.classList.remove('dragging'); Array.prototype.forEach.call(document.querySelectorAll('.kcol.over'), x => x.classList.remove('over')); });
-document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.kcol'); if (!col || !S.dragTask) return; e.preventDefault(); Array.prototype.forEach.call(document.querySelectorAll('.kcol.over'), x => { if (x !== col) x.classList.remove('over'); }); col.classList.add('over'); });
+document.addEventListener('dragover', e => {
+  const col = e.target.closest && e.target.closest('.kcol'); if (!col || !S.dragTask) return; e.preventDefault();
+  document.querySelectorAll('.kcol.over').forEach(x => { if (x !== col) x.classList.remove('over'); }); col.classList.add('over');
+  const me = document.querySelector('.kcard.dragging'); if (!me) return;
+  const cards = Array.prototype.filter.call(col.querySelectorAll('.kcard'), x => x !== me);
+  const next = cards.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  const ref = next || (cards.length ? cards[cards.length - 1].nextSibling : (col.querySelector('.kadd') || col.querySelector('.pj-col-hd')).nextSibling);
+  if (ref === me || (me.parentNode === col && me.nextSibling === ref)) return;
+  const top = new Map(cards.map(x => [x, x.getBoundingClientRect().top]));
+  col.insertBefore(me, ref);
+  cards.forEach(x => { const d = top.get(x) - x.getBoundingClientRect().top; if (!d) return; x.style.transition = 'none'; x.style.transform = 'translateY(' + d + 'px)'; requestAnimationFrame(() => requestAnimationFrame(() => { x.style.transition = 'transform .18s ease'; x.style.transform = ''; })); });
+});
 document.addEventListener('drop', e => {
   const col = e.target.closest && e.target.closest('.kcol'); if (!col || !S.dragTask) return; e.preventDefault();
-  const t = byId('Tasks', S.dragTask); S.dragTask = null; if (!t) return;
-  const st = col.dataset.status; if (t.status === st) { render(); return; }
-  const row = Object.assign({}, t, { status: st }); row.done_at = st === 'done' ? nowIso() : ''; save('Tasks', row);
+  const id = S.dragTask; S.dragTask = null;
+  colDrop(id, col.dataset.status, Array.prototype.map.call(col.querySelectorAll('.kcard'), x => x.dataset.id));
 });
+/* thả ngoài cột hoặc bấm Esc: trả thẻ về chỗ cũ */
+document.addEventListener('dragend', () => { if (S.dragTask) { S.dragTask = null; render(); } });
+/* ids = thứ tự các thẻ đang thấy trong cột sau khi thả. Việc đang ẩn (dự án khác, bộ lọc) giữ nguyên chỗ */
+function colDrop(id, st, ids) {
+  const t = byId('Tasks', id); if (!t) return; const moved = t.status !== st;
+  if (ids.indexOf(id) < 0) ids.push(id);
+  const full = S.db.Tasks.filter(x => x.status === st && x.id !== id).sort(colSort(st === 'done' ? DONE_SORT : sortTasks)).map(x => x.id);
+  const at = ids.indexOf(id), prev = ids[at - 1], next = ids[at + 1];
+  const pos = prev ? full.indexOf(prev) + 1 : next ? full.indexOf(next) : 0;
+  full.splice(Math.max(0, pos), 0, id);
+  const items = []; full.forEach((x, i) => { const r = byId('Tasks', x), o = String(i + 1); if (r && r.order !== o) { if (x !== id) r.order = o; items.push({ id: x, order: o }); } });
+  const mine = String(full.indexOf(id) + 1);
+  if (moved) save('Tasks', Object.assign({}, t, { status: st, order: mine, done_at: st === 'done' ? nowIso() : '' }), { keepOrder: true });
+  else { t.order = mine; render(); }
+  if (!items.length) return;
+  S.pending++; setSave('busy');
+  enqueue(() => rpc('taskReorder', { items })).then(() => { S.pending--; setSave(S.pending ? 'busy' : 'ok'); }).catch(e => { S.pending--; setSave('err'); toast('Chưa lưu được thứ tự: ' + e.message); });
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ready && !S.pending && !S.modalOpen && Date.now() - S.loadedAt > 90000) load(false); });
 window.addEventListener('beforeunload', e => { if (S.pending) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(() => {
@@ -13340,10 +13395,10 @@ openEventModal = function (def) {
     '<label class="chk ln-ck" id="ln_kw"><input type="checkbox" id="ln_k"' + (rule && rule.k ? ' checked' : '') + '> Bỏ qua năm tháng thiếu không có ngày 30 <small>(mặc định lùi về ngày 29)</small></label>' +
     '<div class="cvm-r"><div class="cvm-f"><label class="f" for="ln_rem">Nhắc trước</label><select id="ln_rem">' + [[0, 'Đúng ngày'], [1, '1 ngày'], [2, '2 ngày'], [3, '3 ngày'], [5, '5 ngày'], [7, '7 ngày'], [10, '10 ngày'], [14, '14 ngày']].map(x => '<option value="' + x[0] + '"' + (x[0] === meta.rem ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>' +
     '<div class="cvm-f" id="ln_bsw"><label class="f" for="ln_base">Năm mất / năm sinh (dương)</label><input type="number" id="ln_base" min="1800" max="2100" placeholder="vd: 1998" value="' + esc(meta.base) + '"></div></div>' +
-    '<small class="cvm-h" id="ln_sum"></small></div>';
+    '<small class="cvm-h" id="ln_sum"></small><small class="cvm-h">Bật "Báo trên điện thoại" ở dưới thì máy báo lúc ' + esc(setting('digest_time', '09:00')) + ', sớm đúng số ngày đã chọn.</small></div>';
   const row = $('cv_date').closest('.cvm-r'); row.parentNode.insertBefore(box, row.nextSibling);
   const sync = () => {
-    const md = $('ln_mode').value; $('ln_opt').hidden = !md;
+    const md = $('ln_mode').value; $('ln_opt').hidden = !md; root.classList.toggle('ln-on', !!md);
     $('ln_lunar').style.display = md === 'y' || md === 'm' ? '' : 'none'; $('ln_mw').style.display = $('ln_m').style.display = md === 'y' ? '' : 'none';
     $('ln_bw').style.display = md === 'y' || md === 'm' ? '' : 'none'; $('ln_kw').style.display = md && $('ln_d').value === '30' && md !== 'S' ? '' : 'none';
     const r = ln_read(); let sm = '';
@@ -13391,14 +13446,14 @@ function ln_upcoming(span) {
 function ln_when(k) { return k === 0 ? 'Hôm nay' : k === 1 ? 'Ngày mai' : 'Còn ' + k + ' ngày'; }
 function ln_row(u, go) {
   const c = catOf(u.b.category), nth = ln_nth(u.b, u.d), lb = ln_label(u.b, u.d);
-  return '<button type="button" class="ln-up' + (u.k === 0 ? ' now' : u.prep ? ' prep' : '') + '" style="--c:' + esc(cvColor(u.b)) + '" ' + (go ? 'data-go="cal:B:' + u.b.id + '"' : 'data-cv="pick" data-date="' + u.d + '"') + '><i></i><span class="bd"><b>' + esc(u.b.title) + '</b><small>' + esc([dm(u.d), lb, nth].filter(Boolean).join(' · ')) + (c ? ' · ' + esc(c.name) : '') + '</small></span><em>' + (u.prep ? 'Chuẩn bị · ' : '') + ln_when(u.k) + '</em></button>';
+  return '<button type="button" class="ln-up' + (u.k === 0 ? ' now' : u.prep ? ' prep' : '') + '" style="--c:' + esc(cvColor(u.b)) + '" ' + (go ? 'data-go="cal:B:' + u.b.id + '"' : 'data-cv="pick" data-date="' + u.d + '"') + '><i></i><span class="bd"><span class="nm"><b>' + esc(u.b.title) + '</b><em>' + ln_when(u.k) + '</em></span><small>' + esc([dm(u.d), cvIsAll(u.b) ? '' : u.b.start, lb, nth].filter(Boolean).join(' · ')) + (c ? ' · ' + esc(c.name) : '') + '</small></span></button>';
 }
 /* thanh "sắp tới" ngay dưới dòng loại lịch */
 function ln_stripHtml() {
   const list = ln_upcoming(60).slice(0, 8);
   const chips = list.map(u => '<button type="button" class="ln-chip' + (u.k === 0 ? ' now' : u.prep ? ' prep' : '') + '" style="--c:' + esc(cvColor(u.b)) + '" data-cv="pick" data-date="' + u.d + '" title="' + esc(u.b.title + ' · ' + dm(u.d) + ' · ' + ln_label(u.b, u.d)) + '"><i></i><b>' + esc(u.b.title) + '</b><em>' + ln_when(u.k) + '</em></button>').join('');
   return '<div class="ln-strip"><span class="ln-sl">Sắp tới</span><div class="ln-scroll">' + (chips || '<span class="ln-empty">Chưa có giỗ hay kỷ niệm lặp trong 60 ngày tới</span>') + '</div>' +
-    '<div class="ln-acts"><button type="button" class="ln-chip add" data-act="ln-add">' + ic('plus') + 'Thêm giỗ</button><button type="button" class="ln-chip add" data-act="ln-addbd">' + ic('plus') + 'Sinh nhật</button><button type="button" class="ln-chip add" data-act="ln-conv">Đổi âm ↔ dương</button></div></div>';
+    '<div class="ln-acts"><button type="button" class="ln-chip add" data-act="ln-conv">Đổi âm ↔ dương</button></div></div>';
 }
 const _ln_leg = cvLegendHtml;
 cvLegendHtml = function () { return _ln_leg() + ln_stripHtml(); };
@@ -13409,8 +13464,9 @@ cvSelCard = function () { const h = _ln_sel(); const i = cvInfo(S.calDate); retu
 const _ln_today = vToday2;
 vToday2 = function () {
   const r = _ln_today(); try {
-    const list = ln_upcoming(21).filter(u => u.k === 0 || u.prep || u.k <= 3);
-    if (list.length && r && r.body && r.body.indexOf('<div class="t2-grid">') > 0) r.body = r.body.replace('<div class="t2-grid">', '<section class="t2-card ln-today"><h3>Giỗ &amp; kỷ niệm sắp tới <span>' + list.length + '</span></h3>' + list.slice(0, 5).map(u => ln_row(u, true)).join('') + '</section><div class="t2-grid">');
+    const t0 = todayS(), one = S.db.Blocks.filter(b => b.date > t0 && diffDays(b.date, t0) <= 3 && b.done !== '1' && !ln_isRec(b) && !CV.hide['e' + cvKeyOf(b)]).map(b => ({ b, m: ln_meta(b.note), d: b.date, k: diffDays(b.date, t0), prep: false }));
+    const list = ln_upcoming(21).filter(u => u.k === 0 || u.prep || u.k <= 3).concat(one).sort((a, b) => a.k - b.k || String(a.b.start).localeCompare(String(b.b.start)));
+    if (list.length && r && r.body && r.body.indexOf('<div class="t2-grid">') > 0) r.body = r.body.replace('<div class="t2-grid">', '<section class="t2-card ln-today"><h3>Sự kiện sắp tới <span>' + list.length + '</span></h3><div class="ln-ups">' + list.slice(0, 9).map(u => ln_row(u, true)).join('') + '</div></section><div class="t2-grid">');
   } catch (e) { }
   return r;
 };
@@ -13427,12 +13483,8 @@ catModal = function () {
   const miss = ln_preset().filter(x => !S.db.Categories.some(c => c.name === x[0]));
   if (miss.length && a) a.insertAdjacentHTML('afterend', ' <button type="button" class="btn ghost sm" data-act="ln-preset" style="margin-top:8px">' + ic('plus') + 'Thêm bộ gợi ý (văn phòng, gia đình, giỗ)</button>');
 };
-function ln_giCat() { const c = cats().find(x => /giỗ/i.test(x.name)); return c ? c.id : ''; }
-function ln_bdCat() { const c = cats().find(x => /sinh nhật|kỉ niệm|kỷ niệm/i.test(x.name)); return c ? c.id : ''; }
 Object.assign(ACT, {
   'ln-preset': () => { ln_preset().forEach((x, i) => { if (!S.db.Categories.some(c => c.name === x[0])) save('Categories', { id: uid(), name: x[0], color: x[1], order: String(S.db.Categories.length + 1 + i) }, { silent: true }); }); setTimeout(catModal, 80); },
-  'ln-add': () => { const c = ln_giCat(); openEventModal(Object.assign({ date: todayS(), title: 'Giỗ ', start: '00:00', end: '23:59', ln: 'y' }, c ? { category: c } : {})); },
-  'ln-addbd': () => { const c = ln_bdCat(); openEventModal(Object.assign({ date: todayS(), title: 'Sinh nhật ', start: '00:00', end: '23:59', ln: 'S' }, c ? { category: c } : {})); },
   'ln-conv': () => {
     const t = new Date(), l = lunarOf(t);
     openModal('<h3>Đổi ngày âm ↔ dương</h3><div class="ln-cv"><div class="cvm-f"><label class="f" for="lc_s">Dương lịch</label><input type="date" id="lc_s" value="' + todayS() + '"><small class="cvm-h" id="lc_so"></small></div>' +
