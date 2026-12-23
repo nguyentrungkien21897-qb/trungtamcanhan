@@ -3618,7 +3618,9 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px!important;back
 .ln-chip.add{background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:700}.ln-chip.add svg{width:13px;height:13px}
 @media(max-width:700px){.ln-strip{flex-wrap:wrap}.ln-scroll{flex-basis:calc(100% - 80px)}.ln-acts{width:100%;overflow-x:auto;scrollbar-width:none}.ln-up em{font-size:11px}}
 .ln-cv .cvm-f{margin-bottom:12px}
-.ld-box{margin:4px 0 10px}.ld-box[hidden],.ln-on .ld-box{display:none}.ld-box select{width:100%}
+.ntf{margin:6px 0 10px}.ntf-seg{display:inline-flex}.ntf-rows{display:flex;flex-direction:column;gap:7px;margin:9px 0 0}.ntf:not([data-m=cus]) .ntf-rows,.ln-on .ntf-rows,.ln-on .ntf [data-m=cus],.ntf [hidden]{display:none!important}
+.ntf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntf-row .ntf-s{width:auto;min-width:150px;flex:0 1 180px}.ntf-x{display:inline-flex;align-items:center;gap:6px;font-size:13px}.ntf-x input{width:72px}.ntf-x select{width:auto}
+.ntf-add{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ntf-add svg{width:14px;height:14px}.ntf-h{display:block;margin-top:7px}
 @media(max-width:700px){.ln-lunar{gap:6px}.ln-up em{font-size:10px}}
 </style>
 <style id="a3-look">
@@ -7085,20 +7087,67 @@ const PALETTE = ['#0A2472', '#1831D6', '#FF8A1F', '#E5484D', '#1D9A8A', '#7B2CBF
 /* màu dự án: 14 màu hợp với cả 6 chủ đề */
 const PROJ_COLORS = ['#1F3A8A', '#3B6FD4', '#0E7C86', '#2F8F6B', '#6B8E23', '#C99A2E', '#E08A3C', '#D9573F', '#C2416B', '#8A4F9E', '#5B4BC4', '#475569'];
 const PRI = [['1', 'Cao'], ['2', 'Trung bình'], ['3', 'Thấp']];
-/* mốc nhắc trước (cột lead, tính bằng phút, "d" = mặc định trong Cài đặt). Google Calendar chỉ nhận từ 5 phút trở lên */
-const LEADS = [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ'], ['120', '2 giờ'], ['180', '3 giờ'], ['1440', '1 ngày'], ['2880', '2 ngày'], ['4320', '3 ngày'], ['7200', '5 ngày'], ['10080', '1 tuần'], ['20160', '2 tuần']];
-function leadUi(r) {
-  const a = String(r.lead || 'd').split(',').filter(Boolean); const on = r.remind !== '0';
-  const extra = a.filter(x => x !== 'd' && !LEADS.some(l => l[0] === x)).map(x => [x, x + ' phút']);
-  return '<div class="ld-box" id="ld_box"' + (on ? '' : ' hidden') + '><div class="cvm-r"><div class="cvm-f"><label class="f" for="ld_1">Nhắc trước</label>' + sel('ld_1', [['d', 'Mặc định']].concat(LEADS, extra), a[0] || 'd') + '</div>' +
-    '<div class="cvm-f"><label class="f" for="ld_2">Nhắc thêm lần nữa</label>' + sel('ld_2', [['', 'Không']].concat(LEADS, extra), a[1] || '') + '</div></div>' +
-    '<small class="cvm-h">Việc cần có ngày thì máy mới báo. Mặc định: có giờ thì báo trước ' + esc(setting('remind_min', '10')) + ' phút, không có giờ thì báo lúc ' + esc(setting('task_default_time', '08:30')) + '.</small></div>';
+/* Thông báo: cột remind ('0' = không báo) và cột lead (các mốc nhắc trước, tính bằng phút, "0" = đúng giờ, rỗng = mặc định) */
+const LEADS = [['0', 'Đúng giờ'], ['5', 'Trước 5 phút'], ['10', 'Trước 10 phút'], ['15', 'Trước 15 phút'], ['30', 'Trước 30 phút'], ['60', 'Trước 1 giờ'], ['120', 'Trước 2 giờ'], ['180', 'Trước 3 giờ'], ['1440', 'Trước 1 ngày'], ['2880', 'Trước 2 ngày'], ['4320', 'Trước 3 ngày'], ['7200', 'Trước 5 ngày'], ['10080', 'Trước 1 tuần'], ['20160', 'Trước 2 tuần']];
+const NT_MAX = 5;
+const ntTimes = () => { const s = $('cv_s') || $('cv_t') || $('m_dtime'), e = $('cv_e'); return { on: !!(s && s.value), rng: !!(s && s.value && e && e.value) }; };
+function ntRow(v) {
+  v = String(v); const known = LEADS.some(l => l[0] === v); const n = +v; const u = !known && n % 1440 === 0 ? 1440 : !known && n % 60 === 0 ? 60 : 1;
+  return '<div class="ntf-row"><select class="ntf-s" aria-label="Mốc nhắc">' + LEADS.map(l => '<option value="' + l[0] + '"' + (l[0] === v ? ' selected' : '') + '>' + l[1] + '</option>').join('') + '<option value="x"' + (known ? '' : ' selected') + '>Tự nhập…</option></select>' +
+    '<span class="ntf-x"' + (known ? ' hidden' : '') + '>Trước <input type="number" class="ntf-n" min="1" inputmode="numeric" value="' + (known ? 45 : n / u) + '"><select class="ntf-u" aria-label="Đơn vị"><option value="1"' + (u === 1 ? ' selected' : '') + '>phút</option><option value="60"' + (u === 60 ? ' selected' : '') + '>giờ</option><option value="1440"' + (u === 1440 ? ' selected' : '') + '>ngày</option></select></span>' +
+    '<button type="button" class="cv-ib sm" data-nt="del" title="Bỏ mốc này">' + ic('x') + '</button></div>';
 }
-function leadRead() {
-  const a = $('ld_1'), b = $('ld_2'); if (!a) return ''; const v = [a.value]; if (b && b.value && b.value !== a.value) v.push(b.value);
-  return v.length === 1 && v[0] === 'd' ? '' : v.join(',');
+function ntUi(r) {
+  const a = String(r.lead || '').split(',').filter(x => /^\d+$/.test(x)); const m = r.remind === '0' ? 'off' : a.length ? 'cus' : 'def';
+  setTimeout(ntSync, 0);
+  return '<div class="ntf" id="nt" data-m="' + m + '"><label class="f">Thông báo trên điện thoại</label><div class="seg ntf-seg">' + [['def', 'Mặc định'], ['cus', 'Tùy chọn'], ['off', 'Không báo']].map(x => '<button type="button" data-nt="mode" data-m="' + x[0] + '"' + (x[0] === m ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+    '<div class="ntf-rows">' + a.map(ntRow).join('') + '</div><button type="button" class="ntf-add" data-nt="add">' + ic('plus') + 'Thêm mốc nhắc</button><small class="cvm-h ntf-h"></small></div>';
 }
-document.addEventListener('change', e => { if (e.target && (e.target.id === 'm_remind' || e.target.id === 'cv_remind')) { const b = $('ld_box'); if (b) b.hidden = !e.target.checked; } });
+function ntSync() {
+  const b = $('nt'); if (!b) return; const t = ntTimes(), h6 = setting('digest_time', '06:00'), rec = !!b.closest('.ln-on');
+  if (rec && b.dataset.m === 'cus') ntMode('def');
+  b.querySelectorAll('.ntf-s option').forEach(o => { o.disabled = !t.on && o.value !== 'x' && +o.value < 1440; });
+  b.querySelectorAll('.ntf-u option').forEach(o => { o.disabled = !t.on && o.value !== '1440'; });
+  b.querySelector('.ntf-add').hidden = b.dataset.m !== 'cus' || b.querySelectorAll('.ntf-row').length >= NT_MAX;
+  const m = b.dataset.m;
+  b.querySelector('.ntf-h').textContent = m === 'off' ? 'Mục này sẽ không có trong thông báo nào.' :
+    rec ? 'Nằm trong thông báo chung lúc ' + h6 + ', vào đúng ngày và sớm đúng số ngày đã chọn ở trên.' :
+    m === 'cus' ? (t.on ? 'Ngoài các mốc trên, mục này vẫn có trong thông báo chung lúc ' + h6 + ' hôm đó.' : 'Chưa có giờ nên chỉ nhắc trước theo ngày, lúc ' + h6 + '. Hôm đó vẫn nhắc.') :
+    'Trong thông báo chung lúc ' + h6 + (t.rng ? ' và trước giờ bắt đầu ' + setting('remind_min', '15') + ' phút.' : t.on ? ' và đúng giờ bắt đầu.' : '.');
+}
+function ntMode(m) {
+  const b = $('nt'); if (!b) return; b.dataset.m = m; b.querySelectorAll('[data-nt="mode"]').forEach(x => x.classList.toggle('on', x.dataset.m === m));
+  if (m === 'cus' && !b.querySelector('.ntf-row')) ntAdd();
+}
+function ntAdd() {
+  const b = $('nt'), t = ntTimes(), has = ntVals(); const pref = t.on ? (t.rng ? ['15', '60', '1440', '4320', '30'] : ['0', '15', '60', '1440', '4320']) : ['1440', '4320', '10080', '2880', '7200'];
+  b.querySelector('.ntf-rows').insertAdjacentHTML('beforeend', ntRow(pref.find(x => has.indexOf(+x) < 0) || '1440'));
+}
+function ntVals() {
+  const b = $('nt'); if (!b) return [];
+  return Array.prototype.map.call(b.querySelectorAll('.ntf-row'), r => { const s = r.querySelector('.ntf-s').value; return s === 'x' ? Math.round((+r.querySelector('.ntf-n').value || 0) * +r.querySelector('.ntf-u').value) : +s; });
+}
+/* trả về {remind, lead}, hoặc null nếu chưa hợp lệ (đã báo lỗi) */
+function ntRead() {
+  const b = $('nt'); if (!b) return { remind: '', lead: '' };
+  if (b.dataset.m === 'off') return { remind: '0', lead: '' }; if (b.dataset.m === 'def') return { remind: '1', lead: '' };
+  const v = ntVals().filter((x, i, a) => a.indexOf(x) === i).sort((x, y) => y - x);
+  if (!ntTimes().on && v.some(x => x < 1440 || x % 1440)) { toast('Chưa có giờ bắt đầu nên chỉ chọn được mốc theo ngày'); return null; }
+  if (v.some(x => x > 40320)) { toast('Google chỉ cho nhắc trước tối đa 4 tuần (28 ngày)'); return null; }
+  return { remind: '1', lead: v.join(',') };
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-nt]'); if (!t) return; const k = t.dataset.nt;
+  if (k === 'mode') ntMode(t.dataset.m); else if (k === 'add') ntAdd(); else if (k === 'del') { t.closest('.ntf-row').remove(); if (!$('nt').querySelector('.ntf-row')) ntMode('def'); }
+  ntSync();
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !$('nt')) return;
+  if (t.classList.contains('ntf-s')) t.closest('.ntf-row').querySelector('.ntf-x').hidden = t.value !== 'x';
+  if (t.classList.contains('ntf-s') || ['cv_s', 'cv_e', 'cv_t', 'm_dtime', 'ln_mode'].indexOf(t.id) >= 0) setTimeout(ntSync, 0);
+});
+/* giờ của sự kiện: chỉ có giờ bắt đầu thì lưu end = start */
+const evRange = b => b.start + (toMin(b.end) > toMin(b.start) ? '–' + b.end : '');
 const RECUR = [['none', 'Không lặp'], ['daily', 'Hằng ngày'], ['weekly', 'Hằng tuần'], ['monthly', 'Hằng tháng']];
 const NAV = [
   ['today', 'Hôm nay', 'sun'], ['cal', 'Lịch', 'cal'], ['proj', 'Dự án', 'cols'],
@@ -7385,7 +7434,7 @@ function demoSeed() {
   return { Projects: P, Tasks: Tk, Journal: Jn, Knowledge: [], Blocks: Bk, Templates: [], Categories: C, Inbox: I, Images: [], Files: [], Trash: Tr };
 }
 function demoRpc(action, p) {
-  if (!DEMO.db) DEMO.db = { tables: demoSeed(), settings: { cal_sync: '0', remind_min: '10', task_default_time: '08:30', day_start: '5', day_end: '23' } };
+  if (!DEMO.db) DEMO.db = { tables: demoSeed(), settings: { cal_sync: '0', remind_min: '15', digest_time: '06:00', day_start: '5', day_end: '23' } };
   const tb = DEMO.db.tables; const nid = () => 'd' + (++DEMO.seq) + Math.random().toString(36).slice(2, 6);
   const done = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 60));
   p = p || {};
@@ -7568,7 +7617,7 @@ function openTask(id, def) {
     '<div><label class="f" for="m_dtime">Giờ (nếu có)</label><input type="time" id="m_dtime" value="' + esc(t.due_time || '') + '"></div></div>' +
     '<div class="tk-quick" data-pa-none="1"><button type="button" class="chip" data-pa="due" data-n="0">Hôm nay</button><button type="button" class="chip" data-pa="due" data-n="1">Ngày mai</button><button type="button" class="chip" data-pa="due" data-n="7">Tuần sau</button><button type="button" class="chip" data-pa="due" data-n="-1">Bỏ hạn</button></div>' +
     '<label class="f" for="m_recur">Lặp lại</label>' + recurSel('m_recur', t.recur || 'none') +
-    '<label class="chk tk-chk"><input type="checkbox" id="m_remind" ' + (t.remind !== '0' ? 'checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(t) +
+    ntUi(t) +
     '<label class="chk tk-chk"><input type="checkbox" id="m_main" ' + (t.main_date === todayS() ? 'checked' : '') + '> Là một trong 3 việc chính hôm nay</label>' +
     '</div></div>' +
     '<div class="tk-del" id="tk_del" hidden><div class="tk-del-t"><b>Xóa việc này?</b><span>Việc sẽ biến mất khỏi mọi nơi và không khôi phục lại được.</span></div><button type="button" class="btn ghost sm" data-pa="taskdel-no">Giữ lại</button><button type="button" class="btn danger sm" data-pa="taskdel-yes" data-id="' + esc(id || '') + '">Xóa hẳn</button></div>' +
@@ -7581,7 +7630,7 @@ function saveTaskForm() {
   const id = $('m_id').value; const old = id ? byId('Tasks', id) : null;
   const title = $('m_title').value.trim(); if (!title) { toast('Hãy nhập tên việc'); $('m_title').focus(); return; }
   if (typeof attBusy === 'function' && attBusy('task')) { toast('Đang tải đính kèm, đợi một chút rồi bấm Lưu'); return; }
-  const due = $('m_due').value; const remind = $('m_remind').checked;
+  const due = $('m_due').value; const nt = ntRead(); if (!nt) return;
   const today = todayS(); const wantMain = $('m_main').checked;
   if (wantMain && !(old && old.main_date === today)) {
     const cnt = S.db.Tasks.filter(x => x.main_date === today && x.id !== id).length;
@@ -7590,7 +7639,7 @@ function saveTaskForm() {
   const att = typeof attRead === 'function' ? attRead('task') : { images: (old && old.images) || '', files: (old && old.files) || '', links: (old && old.links) || '' };
   const row = Object.assign({}, old || {}, {
     id: id || uid(), title, notes: $('m_notes').value, project_id: $('m_proj').value, status: $('m_status').value,
-    priority: $('m_pri').value, recur: recurVal('m_recur'), due, due_time: $('m_dtime').value, remind: remind ? '1' : '0', lead: leadRead(),
+    priority: $('m_pri').value, recur: recurVal('m_recur'), due, due_time: $('m_dtime').value, remind: nt.remind, lead: nt.lead,
     main_date: wantMain ? today : (old && old.main_date === today ? '' : (old ? old.main_date : '')),
     created: (old && old.created) || nowIso(),
     images: att.images, files: att.files, links: att.links
@@ -7863,7 +7912,7 @@ function todayData() {
   [1, 2, 3, 6, 12, 24].forEach(k => { const ds = addM(t, -k); S.db.Journal.filter(j => j.date === ds && j.type !== 'Tổng kết').forEach(j => past.push({ k, j })); });
   return { t, d, open, overdue, dueToday, soon, doingAll, blocks, hi, notes, issues, ring, past };
 }
-const nextEvent = D => { const now = nowMin(); return D.blocks.find(b => b.done !== '1' && toMin(b.end) > now); };
+const nextEvent = D => { const now = nowMin(); return D.blocks.find(b => b.done !== '1' && (toMin(b.end) > now || toMin(b.start) > now)); };
 
 
 /* ---------- KHỐI SỐ LIỆU NHANH ---------- */
@@ -7942,7 +7991,7 @@ function flowRow(it, st, F, nextId, now) {
   const go = isB ? tdGoAttr('cal', { date: r.date, block: r.id }) : tdGoAttr('cal', { date: r.due, task: r.id });
   const done = st === 'done';
   const check = isB ? '<button class="td-cb' + (done ? ' on' : '') + '" data-act="td-blk-done" data-id="' + r.id + '" style="--pc:' + col + '" title="Đã làm xong" aria-label="Hòan thành">' + ic('check') + '</button>' : tdCb(r.id, done, col);
-  return '<div class="fl-row ' + st + (isNext ? ' next' : '') + (isB ? '' : ' rm') + '" style="--c:' + col + '"><div class="fl-t"><b>' + (isB ? esc(r.start) : esc(r.due_time)) + '</b>' + (isB && r.end ? '<small>' + esc(r.end) + '</small>' : '') + '</div><div class="fl-sp"><i></i></div>' +
+  return '<div class="fl-row ' + st + (isNext ? ' next' : '') + (isB ? '' : ' rm') + '" style="--c:' + col + '"><div class="fl-t"><b>' + (isB ? esc(r.start) : esc(r.due_time)) + '</b>' + (isB && toMin(r.end) > toMin(r.start) ? '<small>' + esc(r.end) + '</small>' : '') + '</div><div class="fl-sp"><i></i></div>' +
     '<div class="fl-card" ' + go + ' ' + peekAttr(isB ? 'Blocks' : 'Tasks', r.id) + '><div class="fl-tt">' + (isB ? '' : '<svg class="fl-bell" viewBox="0 0 24 24" aria-hidden="true">' + ICON.bell + '</svg>') + '<span>' + esc(r.title) + '</span></div><div class="fl-mt">' + esc(meta) + '</div>' + extra + '</div>' + check + '</div>';
 }
 function dayFlowHtml(ds, o) {
@@ -7988,7 +8037,7 @@ function flowWide(ds, o) {
     const st = states[i]; const r = it.rec;
     if (it.k === 'b') {
       const col = (catOf(r.category) || {}).color || '#7A86B3'; const p = projOf(r.project_id); const h = Math.max(54, Math.round((it.e - it.s) * ppm) - 4);
-      L.push({ top: y(it.s), h, html: '<div class="fw-c ev ' + st + (i === nxtI ? ' next' : '') + '" style="--c:' + col + ';height:{H}px" ' + tdGoAttr('cal', { date: ds, block: r.id }) + ' ' + peekAttr('Blocks', r.id) + '><div class="fl-tt"><span>' + esc(r.title) + '</span></div><div class="fl-mt">' + esc(r.start) + '–' + esc(r.end) + ' · ' + esc([(catOf(r.category) || {}).name, p && p.name].filter(Boolean).join(' · ')) + '</div>' + (st === 'now' ? '<div class="fl-prog"><i style="--w:' + Math.round((now - it.s) / Math.max(1, it.e - it.s) * 100) + '%"></i></div>' : '') + (i === nxtI && isT ? '<span class="fl-pill">Còn ' + durTxt(it.s - now) + '</span>' : '') + '<button class="td-cb' + (st === 'done' ? ' on' : '') + '" data-act="td-blk-done" data-id="' + r.id + '" style="--pc:' + col + '" aria-label="Hòan thành">' + ic('check') + '</button></div>', m: it.s, col, st });
+      L.push({ top: y(it.s), h, html: '<div class="fw-c ev ' + st + (i === nxtI ? ' next' : '') + '" style="--c:' + col + ';height:{H}px" ' + tdGoAttr('cal', { date: ds, block: r.id }) + ' ' + peekAttr('Blocks', r.id) + '><div class="fl-tt"><span>' + esc(r.title) + '</span></div><div class="fl-mt">' + esc(evRange(r)) + ' · ' + esc([(catOf(r.category) || {}).name, p && p.name].filter(Boolean).join(' · ')) + '</div>' + (st === 'now' ? '<div class="fl-prog"><i style="--w:' + Math.round((now - it.s) / Math.max(1, it.e - it.s) * 100) + '%"></i></div>' : '') + (i === nxtI && isT ? '<span class="fl-pill">Còn ' + durTxt(it.s - now) + '</span>' : '') + '<button class="td-cb' + (st === 'done' ? ' on' : '') + '" data-act="td-blk-done" data-id="' + r.id + '" style="--pc:' + col + '" aria-label="Hòan thành">' + ic('check') + '</button></div>', m: it.s, col, st });
     } else {
       const p = projOf(r.project_id); const col = tdProjCol(p || { color: tdPal(2) });
       R.push({ top: y(it.s), h: 48, html: '<div class="fw-c rm ' + st + '" style="--c:' + col + ';height:{H}px" ' + tdGoAttr('cal', { date: ds, task: r.id }) + ' ' + peekAttr('Tasks', r.id) + '><div class="fl-tt"><svg class="fl-bell" viewBox="0 0 24 24" aria-hidden="true">' + ICON.bell + '</svg><span>' + esc(r.title) + '</span></div><div class="fl-mt">' + esc(r.due_time) + ' · Nhắc việc' + (p ? ' · ' + esc(p.name) : '') + '</div>' + tdCb(r.id, st === 'done', col) + '</div>', m: it.s, col, st });
@@ -8724,7 +8773,7 @@ function cvGridHtml(dates, today) {
   const nowOn = dates.indexOf(today) >= 0 && nowMin() >= ds * 60 && nowMin() <= de * 60;
   const cols = dates.map(d => {
     const evs = cvEvs(d).filter(b => !cvIsAll(b) && toMin(b.end) > ds * 60);
-    const items = evs.map(b => ({ start: b.start, end: b.end, b })).concat(cvRems(d).filter(t => t.due_time && toMin(t.due_time) >= ds * 60).map(t => ({ start: t.due_time, end: fromMin(Math.min(1439, toMin(t.due_time) + 30)), t })));
+    const items = evs.map(b => ({ start: b.start, end: toMin(b.end) > toMin(b.start) ? b.end : fromMin(Math.min(1439, toMin(b.start) + 25)), b })).concat(cvRems(d).filter(t => t.due_time && toMin(t.due_time) >= ds * 60).map(t => ({ start: t.due_time, end: fromMin(Math.min(1439, toMin(t.due_time) + 30)), t })));
     const html = layoutLanes(items).map(it => {
       const top = Math.max(0, (toMin(it.start) - ds * 60) / 60 * PPM); const L = it._lanes;
       /* 1-2 sự kiện trùng giờ: chia đôi cột; từ 3 trở lên: xếp chồng lệch bậc cho còn đọc được */
@@ -8735,7 +8784,7 @@ function cvGridHtml(dates, today) {
       }
       const b = it.b; const hgt = Math.max(22, (Math.min(toMin(b.end), de * 60) - Math.max(toMin(b.start), ds * 60)) / 60 * PPM - 2);
       const pj = cvProjName(b.project_id), loc = cvLoc(b);
-      return '<div class="cv-ev' + (b.done === '1' ? ' dn' : '') + (hgt < 40 ? ' sh' : '') + '" data-cv="ev" data-id="' + b.id + '" data-peek="Blocks:' + b.id + '" style="top:' + top + 'px;height:' + hgt + 'px;' + pos + '--c:' + cvColor(b) + '"><i class="eb"></i><div class="et"><b>' + esc(b.title) + '</b><small>' + esc(b.start) + '–' + esc(b.end) + (b.remind === '1' ? ' · nhắc' : '') + '</small>' + (hgt >= 66 && (loc || pj) ? '<small class="m">' + esc(loc || pj) + '</small>' : '') + '</div><button class="cv-evk' + (b.done === '1' ? ' on' : '') + '" data-cv="evdone" data-id="' + b.id + '" title="Đánh dấu đã xong">' + ic('check') + '</button><div class="cv-rz"></div></div>';
+      return '<div class="cv-ev' + (b.done === '1' ? ' dn' : '') + (hgt < 40 ? ' sh' : '') + '" data-cv="ev" data-id="' + b.id + '" data-peek="Blocks:' + b.id + '" style="top:' + top + 'px;height:' + hgt + 'px;' + pos + '--c:' + cvColor(b) + '"><i class="eb"></i><div class="et"><b>' + esc(b.title) + '</b><small>' + esc(evRange(b)) + (b.remind !== '0' && b.lead ? ' · nhắc' : '') + '</small>' + (hgt >= 66 && (loc || pj) ? '<small class="m">' + esc(loc || pj) + '</small>' : '') + '</div><button class="cv-evk' + (b.done === '1' ? ' on' : '') + '" data-cv="evdone" data-id="' + b.id + '" title="Đánh dấu đã xong">' + ic('check') + '</button><div class="cv-rz"></div></div>';
     }).join('');
     const nl = d === today && nowOn ? '<div class="cv-now" style="top:' + ((nowMin() - ds * 60) / 60 * PPM) + 'px"></div>' : '';
     return '<div class="cv-col' + (d === today ? ' today' : '') + (cvInfo(d).off || parse(d).getDay() === 0 || parse(d).getDay() === 6 ? ' we' : '') + '" data-date="' + d + '">' + html + nl + '</div>';
@@ -8764,7 +8813,7 @@ function cvAgRow(k, o, d) {
   if (k === 'e') {
     const b = o, col = cvColor(b), pj = cvProjName(b.project_id), c = catOf(b.category), loc = cvLoc(b);
     const now = d === todayS() && b.done !== '1' && !cvIsAll(b) && toMin(b.start) <= nowMin() && toMin(b.end) > nowMin();
-    return '<div class="cv-ag ev' + (b.done === '1' ? ' dn' : '') + (now ? ' now' : '') + '" data-cv="ev" data-id="' + b.id + '" data-peek="Blocks:' + b.id + '" style="--c:' + col + '"><span class="t">' + (cvIsAll(b) ? 'Cả<br>ngày' : esc(b.start) + '<small>' + esc(b.end) + '</small>') + '</span><i class="eb"></i><div class="bd"><b>' + esc(b.title) + '</b><small>' + esc([c ? c.name : '', ln_isRec(b) ? ln_label(b, b.date) : '', ln_nth(b, b.date), pj, loc].filter(Boolean).join(' · ')) + '</small></div>' + (now ? '<span class="live">Đang diễn ra</span>' : '') + '<button class="cv-ck' + (b.done === '1' ? ' on' : '') + '" data-cv="evdone" data-id="' + b.id + '" title="Đánh dấu đã xong">' + ic('check') + '</button></div>';
+    return '<div class="cv-ag ev' + (b.done === '1' ? ' dn' : '') + (now ? ' now' : '') + '" data-cv="ev" data-id="' + b.id + '" data-peek="Blocks:' + b.id + '" style="--c:' + col + '"><span class="t">' + (cvIsAll(b) ? 'Cả<br>ngày' : esc(b.start) + (toMin(b.end) > toMin(b.start) ? '<small>' + esc(b.end) + '</small>' : '')) + '</span><i class="eb"></i><div class="bd"><b>' + esc(b.title) + '</b><small>' + esc([c ? c.name : '', ln_isRec(b) ? ln_label(b, b.date) : '', ln_nth(b, b.date), pj, loc].filter(Boolean).join(' · ')) + '</small></div>' + (now ? '<span class="live">Đang diễn ra</span>' : '') + '<button class="cv-ck' + (b.done === '1' ? ' on' : '') + '" data-cv="evdone" data-id="' + b.id + '" title="Đánh dấu đã xong">' + ic('check') + '</button></div>';
   }
   const t = o; const pj = cvProjName(t.project_id); const late = t.status !== 'done' && t.due < todayS();
   return '<div class="cv-ag rm' + (t.status === 'done' ? ' dn' : '') + (late ? ' late' : '') + '" data-cv="rm" data-id="' + t.id + '" data-peek="Tasks:' + t.id + '" style="--c:' + cvRemColor(t) + '"><span class="t">' + (t.due_time ? esc(t.due_time) : '<small>Nhắc</small>') + '</span><button class="cv-ck' + (t.status === 'done' ? ' on' : '') + '" data-cv="rmtog" data-id="' + t.id + '" title="Hoàn thành">' + ic('check') + '</button><div class="bd"><b>' + esc(t.title) + '</b><small>' + esc([pj, t.priority === '1' ? 'Ưu tiên cao' : '', late ? 'Quá hạn' : ''].filter(Boolean).join(' · ')) + '</small></div></div>';
@@ -8886,11 +8935,11 @@ function cvOpenPop(html, x, y, cls) {
 function cvQuick(def, x, y) {
   def = def || {}; const d = def.date || S.calDate; const timed = !!def.start;
   const kind = def.kind || (timed ? 'ev' : 'ev');
-  const s = def.start || '09:00', e = def.end || fromMin(Math.min(1439, toMin(s) + 60));
+  const s = def.start || '', e = def.end || '';
   const p = cvOpenPop('<div class="cv-q-h"><div class="seg"><button class="' + (kind === 'ev' ? 'on' : '') + '" data-cv="qk" data-k="ev">Sự kiện</button><button class="' + (kind === 'rem' ? 'on' : '') + '" data-cv="qk" data-k="rem">Nhắc việc</button></div><button class="cv-ib sm" data-cv="pclose" title="Đóng">' + ic('x') + '</button></div>' +
     '<input type="text" id="cvq_title" placeholder="" autocomplete="off"><input type="hidden" id="cvq_date" value="' + d + '">' +
     '<div class="cv-q-w"><span>' + cvi('clock') + esc(cvDayLabel(d)) + '</span></div>' +
-    '<div class="cv-q-t"><label class="q-ev">Từ <input type="time" id="cvq_s" value="' + s + '"></label><label class="q-ev">đến <input type="time" id="cvq_e" value="' + e + '"></label><label class="q-rem">Giờ (không bắt buộc) <input type="time" id="cvq_t" value="' + esc(def.time || '') + '"></label></div>' +
+    '<div class="cv-q-t"><label class="q-ev">Bắt đầu <input type="time" id="cvq_s" value="' + s + '"></label><label class="q-ev">Kết thúc <input type="time" id="cvq_e" value="' + e + '"></label><label class="q-rem">Giờ (không bắt buộc) <input type="time" id="cvq_t" value="' + esc(def.time || '') + '"></label></div>' +
     '<div class="cv-q-f"><button class="btn ghost sm" data-cv="qmore">Thêm chi tiết…</button><span class="grow"></span><button class="btn sm" data-cv="qsave">Lưu</button></div>', x, y, 'cv-quick k-' + kind);
   p.dataset.kind = kind; cvQuickKind(kind);
   const ti = $('cvq_title'); if (ti) ti.focus();
@@ -8905,8 +8954,8 @@ function cvQuickSave() {
   const q = cvQuickRead(); if (!q) return;
   if (!q.title) { toast('Hãy nhập tên trước khi lưu'); $('cvq_title').focus(); return; }
   if (q.kind === 'ev') {
-    if (!q.s || !q.e || toMin(q.e) <= toMin(q.s)) { toast('Giờ kết thúc phải sau giờ bắt đầu'); return; }
-    cvClosePop(); save('Blocks', { id: uid(), date: q.date, start: q.s, end: q.e, category: (cats()[0] || {}).id || '', title: q.title, project_id: '', note: '', remind: '', done: '', cal_id: '', images: '', files: '', links: '' });
+    const tm = evTimes(q.s, q.e); if (!tm) return;
+    cvClosePop(); save('Blocks', { id: uid(), date: q.date, start: tm[0], end: tm[1], category: '', title: q.title, project_id: '', note: '', remind: '', done: '', cal_id: '', images: '', files: '', links: '' });
     toast('Đã thêm sự kiện');
   } else {
     cvClosePop(); save('Tasks', { id: uid(), project_id: '', title: q.title, notes: '', status: 'todo', priority: '2', due: q.date, due_time: q.t || '', recur: 'none', remind: '', main_date: '', created: nowIso(), done_at: '', cal_id: '', order: '', images: '', files: '', links: '' });
@@ -8926,28 +8975,31 @@ function cvTabs(kind, isNew) {
   if (!isNew) return '<div class="cvm-kind">' + (kind === 'ev' ? 'Sửa sự kiện' : 'Sửa nhắc việc') + '</div>';
   return '<div class="cvm-tabs"><button class="' + (kind === 'ev' ? 'on' : '') + '" data-cv="mtab" data-k="ev">' + ic('cal') + 'Sự kiện</button><button class="' + (kind === 'rem' ? 'on' : '') + '" data-cv="mtab" data-k="rem">' + ic('check') + 'Nhắc việc</button></div>';
 }
+/* bấm lại loại đang chọn thì bỏ chọn */
+document.addEventListener('click', e => {
+  const l = e.target.closest && e.target.closest('.cvm-cat'); if (!l || e.target.tagName === 'INPUT') return; const i = l.querySelector('input');
+  if (i && i.checked) { e.preventDefault(); i.checked = false; const m = l.closest('.cvm'); if (m) m.style.setProperty('--hc', '#7A86B3'); }
+});
 const cvLunarHint = d => { if (!d) return ''; const i = cvInfo(d); return 'Âm lịch: ngày ' + i.l.d + ' tháng ' + i.l.m + (i.hol.length ? ' · ' + i.hol.map(h => h.n).join(', ') : ''); };
 function openEventModal(def) {
   def = def || {}; const old = def.id ? byId('Blocks', def.id) : null;
   if (def.id && !old) { toast('Không tìm thấy sự kiện này'); return; }
   const dflt = def.date || (S.route === 'cal' ? S.calDate : todayS());
-  let s = '09:00'; if (dflt === todayS()) { const m = Math.min(22 * 60, Math.ceil((nowMin() + 5) / 30) * 30); s = fromMin(m); }
-  const b = Object.assign({ date: dflt, start: s, end: fromMin(Math.min(1439, toMin(s) + 60)), category: (cats()[0] || {}).id || '', project_id: '', title: '', note: '', remind: '', done: '' }, old || {}, def);
-  if (!b.end || toMin(b.end) <= toMin(b.start)) b.end = fromMin(Math.min(1439, toMin(b.start) + 60));
-  const all = cvIsAll(b); const loc = cvLoc(b); const rest = (b.note || '').replace(/^Địa điểm: .*(\n|$)/m, '').trim();
+  const b = Object.assign({ date: dflt, start: '', end: '', category: '', project_id: '', title: '', note: '', remind: '', done: '' }, old || {}, def);
+  const all = cvIsAll(b); if (all) b.start = ''; if (all || toMin(b.end) <= toMin(b.start)) b.end = ''; const loc = cvLoc(b); const rest = (b.note || '').replace(/^Địa điểm: .*(\n|$)/m, '').trim();
   const col = (catOf(b.category) || {}).color || '#7A86B3';
   const att = typeof attForm === 'function' ? attForm('ev', old || {}) : '';
   openModal('<div class="cvm cvm-ev" style="--hc:' + col + '"><div class="cvm-hero"><svg viewBox="0 0 64 64" class="cvm-ic"><rect x="8" y="12" width="48" height="44" rx="10" fill="#fff" opacity=".9"/><path d="M8 26h48" stroke="var(--hc)" stroke-width="3"/><path d="M20 6v12M44 6v12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="18" y="33" width="12" height="9" rx="2.5" fill="var(--hc)"/><rect x="34" y="33" width="12" height="9" rx="2.5" fill="var(--hc)" opacity=".4"/></svg>' + cvTabs('ev', !old) + '</div>' +
     '<input type="hidden" id="cv_id" value="' + esc(old ? old.id : '') + '"><div class="cvm-b">' +
     '<input type="text" id="cv_title" class="cvm-title" placeholder="Tên sự kiện, vd: Họp nhóm Miền Trung" value="' + esc(b.title) + '" autofocus autocomplete="off">' +
-    '<div class="cvm-r"><div class="cvm-f"><label class="f">Ngày</label><input type="date" id="cv_date" value="' + esc(b.date) + '"><small class="cvm-h" id="cv_lh">' + esc(cvLunarHint(b.date)) + '</small></div><label class="cvm-sw"><input type="checkbox" id="cv_all"' + (all ? ' checked' : '') + '><span></span>Cả ngày</label></div>' +
-    '<div class="cvm-r cvm-time' + (all ? ' dis' : '') + '"><div class="cvm-f"><label class="f">Bắt đầu</label><input type="time" id="cv_s" value="' + esc(all ? '09:00' : b.start) + '"></div><div class="cvm-f"><label class="f">Kết thúc</label><input type="time" id="cv_e" value="' + esc(all ? '10:00' : b.end) + '"></div>' +
+    '<div class="cvm-r"><div class="cvm-f"><label class="f">Ngày</label><input type="date" id="cv_date" value="' + esc(b.date) + '"><small class="cvm-h" id="cv_lh">' + esc(cvLunarHint(b.date)) + '</small></div></div>' +
+    '<div class="cvm-r cvm-time"><div class="cvm-f"><label class="f" for="cv_s">Bắt đầu (nếu có)</label><div class="cvm-tm"><input type="time" id="cv_s" value="' + esc(b.start) + '"><button type="button" class="cv-ib sm" data-cv="evnotime" title="Bỏ giờ, để cả ngày">' + ic('x') + '</button></div></div><div class="cvm-f"><label class="f" for="cv_e">Kết thúc (nếu có)</label><div class="cvm-tm"><input type="time" id="cv_e" value="' + esc(b.end) + '"><button type="button" class="cv-ib sm" data-cv="evnoend" title="Bỏ giờ kết thúc">' + ic('x') + '</button></div></div>' +
     '<div class="cvm-dur">' + [[30, '30 phút'], [60, '1 giờ'], [90, '1,5 giờ'], [120, '2 giờ']].map(x => '<button type="button" data-cv="dur" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' +
     '<label class="f">Loại (quyết định màu)</label>' + cvCatChips(b.category) +
     '<div class="cvm-r"><div class="cvm-f"><label class="f">Dự án</label>' + projSel('cv_proj', b.project_id) + '</div><div class="cvm-f"><label class="f">Địa điểm</label><input type="text" id="cv_loc" placeholder="Phòng họp, quán cà phê…" value="' + esc(loc) + '"></div></div>' +
     '<div class="cvm-f"><label class="f">Ghi chú</label><textarea id="cv_note" style="min-height:64px" placeholder="Nội dung cần chuẩn bị, người tham dự…">' + esc(rest) + '</textarea></div>' +
     att +
-    '<label class="chk"><input type="checkbox" id="cv_remind"' + (b.remind !== '0' ? ' checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(b) +
+    ntUi(b) +
     (old ? '<label class="chk"><input type="checkbox" id="cv_done"' + (b.done === '1' ? ' checked' : '') + '> Đã diễn ra / đã xong</label>' : '') +
     '</div><div class="m-foot">' + (old ? '<button class="btn danger" data-cv="mdel" data-k="ev">' + ic('trash') + 'Xóa</button>' : '') + '<span class="grow"></span><button class="btn ghost" data-act="close">Hủy</button><button class="btn" data-cv="msave" data-k="ev">Lưu</button></div></div>', true);
   const root = document.querySelector('.cvm'); if (typeof attBind === 'function' && root) attBind(root, 'ev');
@@ -8969,7 +9021,7 @@ function openReminderModal(def) {
     '<div class="cvm-r"><div class="cvm-f"><label class="f">Dự án</label>' + projSel('cv_proj', t.project_id) + '</div><div class="cvm-f"><label class="f">Lặp lại</label>' + recurSel('cv_recur', t.recur || 'none') + '</div></div>' +
     (old ? '<div class="cvm-f"><label class="f">Trạng thái</label>' + sel('cv_status', STATUS, t.status) + '</div>' : '') +
     '<div class="cvm-f"><label class="f">Ghi chú</label><textarea id="cv_note" style="min-height:64px" placeholder="Chi tiết cần nhớ…">' + esc(t.notes || '') + '</textarea></div>' + att +
-    '<label class="chk"><input type="checkbox" id="cv_remind"' + (t.remind !== '0' ? ' checked' : '') + '> Báo trên điện thoại (qua Google Calendar)</label>' + leadUi(t) +
+    ntUi(t) +
     '</div><div class="m-foot">' + (old ? '<button class="btn danger" data-cv="mdel" data-k="rem">' + ic('trash') + 'Xóa</button>' : '') + (old && old.project_id && typeof goTo === 'function' ? '<button class="btn ghost" data-cv="mproj" data-id="' + old.id + '">Mở trong Dự án</button>' : '') + '<span class="grow"></span><button class="btn ghost" data-act="close">Hủy</button><button class="btn" data-cv="msave" data-k="rem">Lưu</button></div></div>', true);
   const root = document.querySelector('.cvm'); if (typeof attBind === 'function' && root) attBind(root, 'rem');
   const ti = $('cv_title'); if (ti) setTimeout(() => ti.focus(), 30);
@@ -8978,32 +9030,40 @@ function cvAttach(row, key) {
   if (typeof attRead !== 'function') return row;
   const a = attRead(key) || {}; row.images = a.images || ''; row.files = a.files || ''; row.links = a.links || ''; return row;
 }
+/* không giờ = cả ngày; chỉ có giờ bắt đầu = lưu end bằng start; null = chưa hợp lệ (đã báo lỗi) */
+function evTimes(s, e) {
+  if (!s && !e) return ['00:00', '23:59'];
+  if (!s) { toast('Hãy chọn giờ bắt đầu, hoặc để trống cả hai'); return null; }
+  if (e && toMin(e) <= toMin(s)) { toast('Giờ kết thúc phải sau giờ bắt đầu'); return null; }
+  return [s, e || s];
+}
 function cvSaveEvent() {
   const id = $('cv_id').value; const old = id ? byId('Blocks', id) : null;
   const title = $('cv_title').value.trim(); if (!title) { toast('Hãy nhập tên sự kiện'); $('cv_title').focus(); return; }
   const date = $('cv_date').value; if (!date) { toast('Hãy chọn ngày'); return; }
-  const all = $('cv_all').checked; let s = $('cv_s').value, e = $('cv_e').value;
-  if (all) { s = '00:00'; e = '23:59'; } else if (!s || !e || toMin(e) <= toMin(s)) { toast('Giờ kết thúc phải sau giờ bắt đầu'); return; }
+  const tm = evTimes($('cv_s').value, $('cv_e').value); if (!tm) return; const s = tm[0], e = tm[1];
+  const nt = ntRead(); if (!nt) return;
   const loc = $('cv_loc').value.trim(), note = $('cv_note').value.trim(); const ck = document.querySelector('input[name="cv_cat"]:checked');
-  const row = Object.assign({ cal_id: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), date, start: s, end: e, category: ck ? ck.value : ((old && old.category) || ''), title, project_id: $('cv_proj').value, note: (loc ? 'Địa điểm: ' + loc + (note ? '\n' : '') : '') + note, remind: $('cv_remind').checked ? '1' : '0', lead: leadRead(), done: $('cv_done') ? ($('cv_done').checked ? '1' : '') : (old ? old.done : '') });
+  const row = Object.assign({ cal_id: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), date, start: s, end: e, category: ck ? ck.value : '', title, project_id: $('cv_proj').value, note: (loc ? 'Địa điểm: ' + loc + (note ? '\n' : '') : '') + note, remind: nt.remind, lead: nt.lead, done: $('cv_done') ? ($('cv_done').checked ? '1' : '') : (old ? old.done : '') });
   cvAttach(row, 'ev'); closeModal(); save('Blocks', row); toast(old ? 'Đã lưu sự kiện' : 'Đã thêm sự kiện ngày ' + dm(date));
 }
 function cvSaveReminder() {
   const id = $('cv_id').value; const old = id ? byId('Tasks', id) : null;
   const title = $('cv_title').value.trim(); if (!title) { toast('Hãy nhập nội dung cần nhắc'); $('cv_title').focus(); return; }
   const due = $('cv_date').value; if (!due) { toast('Hãy chọn ngày'); return; }
+  const nt = ntRead(); if (!nt) return;
   const pr = document.querySelector('input[name="cv_pri"]:checked');
   const status = $('cv_status') ? $('cv_status').value : (old ? old.status : 'todo');
-  const row = Object.assign({ main_date: '', cal_id: '', order: '', done_at: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), title, notes: $('cv_note').value, project_id: $('cv_proj').value, priority: pr ? pr.value : '2', due, due_time: $('cv_t').value || '', recur: recurVal('cv_recur'), remind: $('cv_remind').checked ? '1' : '0', lead: leadRead(), status, created: (old && old.created) || nowIso() });
+  const row = Object.assign({ main_date: '', cal_id: '', order: '', done_at: '', images: '', files: '', links: '' }, old || {}, { id: id || uid(), title, notes: $('cv_note').value, project_id: $('cv_proj').value, priority: pr ? pr.value : '2', due, due_time: $('cv_t').value || '', recur: recurVal('cv_recur'), remind: nt.remind, lead: nt.lead, status, created: (old && old.created) || nowIso() });
   if (status === 'done' && !(old && old.status === 'done')) row.done_at = nowIso(); if (status !== 'done') row.done_at = '';
   cvAttach(row, 'rem'); closeModal(); save('Tasks', row); toast(old ? 'Đã lưu nhắc việc' : 'Đã thêm nhắc việc ngày ' + dm(due));
 }
 function cvModalTab(k) {
   const g = id => $(id) ? $(id).value : '';
-  const keep = { title: g('cv_title'), date: g('cv_date'), project_id: g('cv_proj') };
+  const keep = { title: g('cv_title'), date: g('cv_date'), project_id: g('cv_proj') }; const tm = g('cv_s') || g('cv_t');
   if (!keep.title) delete keep.title; if (!keep.project_id) delete keep.project_id;
   const note = g('cv_note');
-  if (k === 'rem') openReminderModal(Object.assign({ date: keep.date, title: keep.title, project_id: keep.project_id, notes: note }, {})); else openEventModal({ date: keep.date, title: keep.title, project_id: keep.project_id, note: note });
+  if (k === 'rem') openReminderModal(Object.assign({ date: keep.date, title: keep.title, project_id: keep.project_id, notes: note, time: tm }, {})); else openEventModal({ date: keep.date, title: keep.title, project_id: keep.project_id, note: note, start: tm });
 }
 /* tên cũ, các trang khác vẫn gọi */
 function openBlock(id, def) { openEventModal(Object.assign({}, def || {}, id ? { id } : {})); }
@@ -9059,15 +9119,17 @@ const CVA = {
     else { const t = byId('Tasks', id); askConfirm('Xóa nhắc việc "' + (t ? t.title : '') + '"? Không thể khôi phục.', () => removeRow('Tasks', id)); }
   },
   mproj: el => { const t = byId('Tasks', el.dataset.id); closeModal(); if (t) goTo('proj', { project: t.project_id, task: t.id }); },
-  dur: el => { const s = $('cv_s').value || '09:00'; $('cv_e').value = fromMin(Math.min(1439, toMin(s) + (+el.dataset.m))); },
-  notime: () => { $('cv_t').value = ''; }
+  dur: el => { const s = $('cv_s').value; if (!s) { toast('Chọn giờ bắt đầu trước'); $('cv_s').focus(); return; } $('cv_e').value = fromMin(Math.min(1439, toMin(s) + (+el.dataset.m))); ntSync(); },
+  notime: () => { $('cv_t').value = ''; ntSync(); },
+  evnotime: () => { $('cv_s').value = $('cv_e').value = ''; ntSync(); },
+  evnoend: () => { $('cv_e').value = ''; ntSync(); }
 };
 window.addEventListener('click', e => {
   const t = e.target; if (!t || !t.closest) return;
   const menu = document.querySelector('.cv-menu:not([hidden])'); if (menu && !t.closest('.cv-addw')) menu.hidden = true;
   const pop = document.querySelector('.cv-pop');
   if (pop && !t.closest('.cv-pop') && !t.closest('[data-cv="plus"],[data-cv="more"],[data-cv="adadd"]') && !t.closest('.ov') && Date.now() - (CV.dragEnd || 0) > 350) cvClosePop();
-  if (t.classList && t.classList.contains('cv-col') && Date.now() - (CV.dragEnd || 0) > 350) { const m = Math.floor(cvYMin(t, e.clientY) / 30) * 30; cvQuick({ date: t.dataset.date, start: fromMin(Math.max(0, m)), end: fromMin(Math.min(1439, m + 60)) }, e.clientX, e.clientY); return; }
+  if (t.classList && t.classList.contains('cv-col') && Date.now() - (CV.dragEnd || 0) > 350) { const m = Math.floor(cvYMin(t, e.clientY) / 30) * 30; cvQuick({ date: t.dataset.date, start: fromMin(Math.max(0, m)) }, e.clientX, e.clientY); return; }
   const el = t.closest('[data-cv]'); if (!el) return;
   const f = CVA[el.dataset.cv]; if (!f) return;
   if (menu && el.dataset.cv !== 'addmenu') menu.hidden = true;
@@ -9094,7 +9156,6 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => {
   const t = e.target; if (!t || !t.closest || !t.closest('.cvm')) return;
   if (t.name === 'cv_cat') { const m = t.closest('.cvm'); const c = catOf(t.value); if (m && c) m.style.setProperty('--hc', c.color); }
-  if (t.id === 'cv_all') { const r = t.closest('.cvm').querySelector('.cvm-time'); if (r) r.classList.toggle('dis', t.checked); }
   if (t.id === 'cv_date') { const h = $('cv_lh'); if (h) h.textContent = cvLunarHint(t.value); }
 });
 
@@ -9163,7 +9224,7 @@ document.addEventListener('pointerup', e => {
     try { D.col.releasePointerCapture(e.pointerId); } catch (x) {}
     const g = D.col.querySelector('.cv-ghost'); CV.dragEnd = Date.now();
     const date = D.col.dataset.date; const ds = +setting('day_start', 5) * 60;
-    if (!D.moved) { const m = Math.floor(D.m0 / 30) * 30; cvQuick({ date, start: fromMin(Math.max(0, m)), end: fromMin(Math.min(1439, m + 60)) }, e.clientX, e.clientY); }
+    if (!D.moved) { const m = Math.floor(D.m0 / 30) * 30; cvQuick({ date, start: fromMin(Math.max(0, m)) }, e.clientX, e.clientY); }
     else { cvQuick({ date, start: fromMin(D.s), end: fromMin(Math.min(1439, D.e)) }, e.clientX, e.clientY); if (g) D.col.appendChild(g); }
     return;
   }
@@ -10759,10 +10820,9 @@ function vSet() {
     '<div class="set-row"><div class="l"><b>Tự động hằng tuần</b><span>Chủ nhật 20:00: tạo tổng kết tuần vào Nhật ký và sao lưu Sheet.</span></div><label class="sw"><input type="checkbox" data-change="trig" ' + (trig ? 'checked' : '') + '><i></i></label></div>' +
     (m.email ? '<div class="set-row"><div class="l"><b>Tài khoản</b><span>' + esc(m.email) + '</span></div></div>' : '') + '</div>';
   const cal = '<div class="card set-sec">' + setHead('bell', 'Nhắc nhở qua Lịch') +
-    '<div class="set-row"><div class="l"><b>Đồng bộ sang Google Calendar</b><span>Mọi sự kiện và việc có ngày đều tự sang Google Calendar ngay khi lưu, trừ mục bạn tắt "Báo trên điện thoại". Nên cài app Google Calendar trên điện thoại: app Lịch của iPhone thường cập nhật chậm từ 15 phút trở lên.</span></div><label class="sw"><input type="checkbox" data-change="set" data-k="cal_sync" ' + (setting('cal_sync', '1') === '1' ? 'checked' : '') + '><i></i></label></div>' +
-    '<div class="set-row"><div class="l"><b>Nhắc trước mặc định</b><span>Dùng khi mục không chọn mốc riêng.</span></div>' + sel('s_rm', [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ']], setting('remind_min', '10'), 'data-change="set" data-k="remind_min"') + '</div>' +
-    '<div class="set-row"><div class="l"><b>Giờ nhắc cho việc chỉ có ngày hạn</b></div><input type="time" value="' + esc(setting('task_default_time', '08:30')) + '" data-change="set" data-k="task_default_time"></div>' +
-    '<div class="set-row"><div class="l"><b>Giờ báo sinh nhật, giỗ, kỷ niệm</b></div><input type="time" value="' + esc(setting('digest_time', '09:00')) + '" data-change="set" data-k="digest_time"></div>' +
+    '<div class="set-row"><div class="l"><b>Đồng bộ sang Google Calendar</b><span>Mọi sự kiện và việc có ngày đều tự sang Google Calendar ngay khi lưu, trừ mục bạn chọn "Không báo". Nên cài app Google Calendar trên điện thoại: app Lịch của iPhone thường cập nhật chậm từ 15 phút trở lên.</span></div><label class="sw"><input type="checkbox" data-change="set" data-k="cal_sync" ' + (setting('cal_sync', '1') === '1' ? 'checked' : '') + '><i></i></label></div>' +
+    '<div class="set-row"><div class="l"><b>Giờ gửi thông báo chung</b><span>Mỗi sáng một thông báo gồm việc, sự kiện hôm đó và sinh nhật, giỗ, kỷ niệm sắp tới.</span></div><input type="time" value="' + esc(setting('digest_time', '06:00')) + '" data-change="set" data-k="digest_time"></div>' +
+    '<div class="set-row"><div class="l"><b>Nhắc trước sự kiện</b><span>Dùng cho sự kiện có giờ bắt đầu và kết thúc mà bạn không chọn mốc riêng.</span></div>' + sel('s_rm', [['5', '5 phút'], ['10', '10 phút'], ['15', '15 phút'], ['30', '30 phút'], ['60', '1 giờ']], setting('remind_min', '15'), 'data-change="set" data-k="remind_min"') + '</div>' +
     '<div class="set-row"><div class="l"><b>Đồng bộ lại tất cả</b><span>Dùng khi đổi giờ nhắc hoặc nghi ngờ lịch bị lệch.</span></div><button class="btn ghost sm" data-act="syncall">Đồng bộ lại</button></div></div>';
   const view = '<div class="card set-sec">' + setHead('cal', 'Lịch hiển thị') + '<div class="set-row"><div class="l"><b>Khung giờ hiển thị trong ngày</b><span>Từ giờ nào đến giờ nào trên lịch tuần và lịch ngày.</span></div>' +
     sel('s_ds', Array.from({ length: 12 }, (_, i) => [String(i), pad(i) + ':00']), setting('day_start', '5'), 'data-change="set" data-k="day_start"') + sel('s_de', Array.from({ length: 12 }, (_, i) => [String(i + 13), pad(i + 13) + ':00']), setting('day_end', '23'), 'data-change="set" data-k="day_end"') + '</div></div>';
@@ -10845,7 +10905,7 @@ function srRow(kind, r, T, n) {
     meta = (p ? '<span class="sr-pj" style="--p:' + esc(p.color) + '">' + esc(p.name) + '</span>' : '') + '<span>' + esc(st) + '</span>' + (x.due ? '<span>hạn ' + dm(x.due) + '</span>' : '');
   } else if (kind === 'block') {
     const c = catOf(x.category); title = x.title; snip = srSnip(x.note, T);
-    meta = '<span>' + dm(x.date) + '/' + parse(x.date).getFullYear() + ' · ' + esc(x.start) + '–' + esc(x.end) + '</span>' + (c ? '<span>' + esc(c.name) + '</span>' : '');
+    meta = '<span>' + dm(x.date) + '/' + parse(x.date).getFullYear() + ' · ' + esc(evRange(x)) + '</span>' + (c ? '<span>' + esc(c.name) + '</span>' : '');
   } else if (kind === 'jr') {
     const t = jrT(x.type), P = jrParts(x.content), e = jrEff(x), p = projOf(x.project_id), px = jrX(x);
     title = x.title || x.issue || jrClip(P.main, 70) || t.l;
@@ -11115,7 +11175,7 @@ function peekHtml(table, rec) {
       (rec.notes ? '<p class="pk-p">' + esc(peekClip(rec.notes, 150)) + '</p>' : '') + att(peekAttN(rec));
   } else if (table === 'Blocks') {
     const c = catOf(rec.category);
-    h = '<div class="pk-k">Sự kiện</div><div class="pk-t">' + esc(rec.title || 'Sự kiện') + '</div><div class="pk-m">' + meta([chip(rec.start + ' - ' + rec.end, c ? c.color : ''), '<span class="tag">' + esc(DOWL[parse(rec.date).getDay()] + ', ' + dm(rec.date)) + '</span>', c ? '<span class="pk-proj"><i style="background:' + esc(c.color) + '"></i>' + esc(c.name) + '</span>' : '', proj(rec.project_id), rec.done === '1' ? chip('Đã xong', '#2E7D32') : '']) + '</div>' +
+    h = '<div class="pk-k">Sự kiện</div><div class="pk-t">' + esc(rec.title || 'Sự kiện') + '</div><div class="pk-m">' + meta([chip(evRange(rec), c ? c.color : ''), '<span class="tag">' + esc(DOWL[parse(rec.date).getDay()] + ', ' + dm(rec.date)) + '</span>', c ? '<span class="pk-proj"><i style="background:' + esc(c.color) + '"></i>' + esc(c.name) + '</span>' : '', proj(rec.project_id), rec.done === '1' ? chip('Đã xong', '#2E7D32') : '']) + '</div>' +
       (rec.note ? '<p class="pk-p">' + esc(peekClip(rec.note, 150)) + '</p>' : '') + att(peekAttN(rec));
   } else if (table === 'Journal') {
     const col = JTYPES[rec.type] || '#6B7390';
@@ -11748,7 +11808,7 @@ document.addEventListener('click', e => {
   const col = e.target.closest('.cal-col');
   if (col && e.target === col) {
     const ds = +setting('day_start', 5); const m = ds * 60 + Math.floor(e.offsetY / PPM * 60 / 30) * 30;
-    openBlock(null, { date: col.dataset.date, start: fromMin(m), end: fromMin(Math.min(m + 60, 24 * 60 - 1)) });
+    openBlock(null, { date: col.dataset.date, start: fromMin(m) });
   }
 });
 document.addEventListener('input', e => {
@@ -11967,7 +12027,7 @@ function e3_ctxBlock(r) {
     S.route !== 'cal' ? { t: 'Xem trong lịch', i: 'day', a: () => goTo('cal', { block: id, date: r.date }) } : null,
     '-',
     { t: 'Nhân bản', i: 'dup', sub: [{ t: 'Sang ngày mai (' + dm(shift(1)) + ')', a: () => dup(1) }, { t: 'Sang tuần sau (' + dm(shift(7)) + ')', a: () => dup(7) }, { t: 'Cùng ngày', a: () => dup(0) }] },
-    { t: 'Sao chép thông tin', i: 'copy', a: () => e3_copy((r.title || '') + ' · ' + dm(r.date) + ' ' + (r.start || '') + '–' + (r.end || ''), 'sự kiện') },
+    { t: 'Sao chép thông tin', i: 'copy', a: () => e3_copy((r.title || '') + ' · ' + dm(r.date) + ' ' + evRange(r), 'sự kiện') },
     '-',
     { t: 'Xóa sự kiện', i: 'trash', bad: 1, a: () => e3_delAsk('sự kiện', r.title, () => removeRow('Blocks', id)) }
   ] };
@@ -12400,7 +12460,7 @@ function t2Schedule(D) {
     const r = it.r;
     if (it.t === 'b') {
       const done = r.done === '1'; const past = it.e <= now; const live = it.s <= now && it.e > now;
-      rows.push('<div class="t2-row' + (past || done ? ' past' : '') + (live ? ' live' : '') + '" style="--c:' + it.col + '" data-go="cal:B:' + r.id + '" data-peek="Blocks:' + r.id + '"><span class="t2-tm">' + esc(r.start) + '</span><i class="t2-dot"></i><div class="t2-tx"><b>' + esc(r.title) + '</b><small>' + (live ? 'Đang diễn ra · ' : '') + esc(r.start) + '–' + esc(r.end) + '</small></div>' + t2Check(r.id, done, 'td-blk-done', it.col) + '</div>');
+      rows.push('<div class="t2-row' + (past || done ? ' past' : '') + (live ? ' live' : '') + '" style="--c:' + it.col + '" data-go="cal:B:' + r.id + '" data-peek="Blocks:' + r.id + '"><span class="t2-tm">' + esc(r.start) + '</span><i class="t2-dot"></i><div class="t2-tx"><b>' + esc(r.title) + '</b><small>' + (live ? 'Đang diễn ra · ' : '') + esc(evRange(r)) + '</small></div>' + t2Check(r.id, done, 'td-blk-done', it.col) + '</div>');
     } else {
       const done = r.status === 'done';
       rows.push('<div class="t2-row rem' + (done ? ' past' : '') + '" style="--c:' + it.col + '" data-go="proj:T:' + r.id + '" data-peek="Tasks:' + r.id + '"><span class="t2-tm">' + (r.due_time ? esc(r.due_time) : 'Cả ngày') + '</span><i class="t2-dot"></i><div class="t2-tx"><b>' + esc(r.title) + '</b><small>Nhắc việc</small></div>' + t2Check(r.id, done, 'td-done', it.col) + '</div>');
@@ -12805,7 +12865,7 @@ function b3_pace(D) {
   const blocks = bl.map(x => {
     const cat = catOf(x.b.category); const col = (cat && cat.color) || '#8A97B8'; const past = x.e <= now || x.b.done === '1'; const live = x.s <= now && now < x.e;
     const l = Math.min(x.l, nl - 1); const wide = (x.e - x.s) >= 75;
-    return '<span class="b3-blk' + (past ? ' past' : '') + (live ? ' live' : '') + '" style="left:' + P(x.s) + ';width:' + P(x.e - x.s) + ';--c:' + col + ';top:calc(' + (l * 100 / nl) + '% + 3px);height:calc(' + (100 / nl) + '% - 6px)" data-go="cal:B:' + x.b.id + '" data-tip="' + esc(x.b.title + ' · ' + x.b.start + '–' + x.b.end) + '">' + (wide ? '<em>' + esc(x.b.title) + '</em>' : '') + '</span>';
+    return '<span class="b3-blk' + (past ? ' past' : '') + (live ? ' live' : '') + '" style="left:' + P(x.s) + ';width:' + P(x.e - x.s) + ';--c:' + col + ';top:calc(' + (l * 100 / nl) + '% + 3px);height:calc(' + (100 / nl) + '% - 6px)" data-go="cal:B:' + x.b.id + '" data-tip="' + esc(x.b.title + ' · ' + evRange(x.b)) + '">' + (wide ? '<em>' + esc(x.b.title) + '</em>' : '') + '</span>';
   }).join('');
   const rems = D.dueToday.concat(S.db.Tasks.filter(x => x.due === D.t && x.status === 'done')).filter(x => x.due_time).map(x => {
     const m = toMin(x.due_time); return '<span class="b3-rem' + (x.status === 'done' || m < now ? ' past' : '') + '" style="left:' + P(m) + '" data-go="proj:T:' + x.id + '" data-tip="' + esc('Nhắc việc ' + x.due_time + ' · ' + x.title) + '"></span>';
@@ -13393,12 +13453,12 @@ openEventModal = function (def) {
     '<div class="ln-lunar" id="ln_lunar"><span>Ngày</span><select id="ln_d">' + ln_nums(1, 30, D) + '</select><span id="ln_mw">tháng</span><select id="ln_m">' + ln_nums(1, 12, M) + '</select><span>âm lịch</span><button type="button" class="btn ghost sm" id="ln_fill" title="Lấy ngày âm đúng với ngày dương đang chọn">Lấy từ ngày dương</button></div>' +
     '<label class="chk ln-ck" id="ln_bw"><input type="checkbox" id="ln_b"' + (rule && rule.b ? ' checked' : '') + '> Tính cả tháng nhuận <small>(mặc định bỏ qua tháng nhuận)</small></label>' +
     '<label class="chk ln-ck" id="ln_kw"><input type="checkbox" id="ln_k"' + (rule && rule.k ? ' checked' : '') + '> Bỏ qua năm tháng thiếu không có ngày 30 <small>(mặc định lùi về ngày 29)</small></label>' +
-    '<div class="cvm-r"><div class="cvm-f"><label class="f" for="ln_rem">Nhắc trước</label><select id="ln_rem">' + [[0, 'Đúng ngày'], [1, '1 ngày'], [2, '2 ngày'], [3, '3 ngày'], [5, '5 ngày'], [7, '7 ngày'], [10, '10 ngày'], [14, '14 ngày']].map(x => '<option value="' + x[0] + '"' + (x[0] === meta.rem ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>' +
+    '<div class="cvm-r"><div class="cvm-f"><label class="f" for="ln_rem">Nhắc trước</label><select id="ln_rem">' + [[0, 'Đúng ngày'], [1, '1 ngày'], [2, '2 ngày'], [3, '3 ngày'], [5, '5 ngày'], [7, '7 ngày'], [10, '10 ngày'], [14, '14 ngày']].map(x => '<option value="' + x[0] + '"' + (x[0] === (rule ? meta.rem : 1) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>' +
     '<div class="cvm-f" id="ln_bsw"><label class="f" for="ln_base">Năm mất / năm sinh (dương)</label><input type="number" id="ln_base" min="1800" max="2100" placeholder="vd: 1998" value="' + esc(meta.base) + '"></div></div>' +
-    '<small class="cvm-h" id="ln_sum"></small><small class="cvm-h">Bật "Báo trên điện thoại" ở dưới thì máy báo lúc ' + esc(setting('digest_time', '09:00')) + ', sớm đúng số ngày đã chọn.</small></div>';
+    '<small class="cvm-h" id="ln_sum"></small></div>';
   const row = $('cv_date').closest('.cvm-r'); row.parentNode.insertBefore(box, row.nextSibling);
   const sync = () => {
-    const md = $('ln_mode').value; $('ln_opt').hidden = !md; root.classList.toggle('ln-on', !!md);
+    const md = $('ln_mode').value; $('ln_opt').hidden = !md; root.classList.toggle('ln-on', !!md); ntSync();
     $('ln_lunar').style.display = md === 'y' || md === 'm' ? '' : 'none'; $('ln_mw').style.display = $('ln_m').style.display = md === 'y' ? '' : 'none';
     $('ln_bw').style.display = md === 'y' || md === 'm' ? '' : 'none'; $('ln_kw').style.display = md && $('ln_d').value === '30' && md !== 'S' ? '' : 'none';
     const r = ln_read(); let sm = '';
@@ -13418,6 +13478,7 @@ function ln_read() {
 }
 const _ln_saveEv = cvSaveEvent;
 cvSaveEvent = function () {
+  if (!$('cv_title').value.trim() || !evTimes($('cv_s').value, $('cv_e').value)) { if (!$('cv_title').value.trim()) _ln_saveEv(); return; }
   const ta = $('cv_note');
   if (ta && $('ln_mode')) {
     const r = ln_read(); const lines = [];
