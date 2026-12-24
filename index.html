@@ -3828,6 +3828,13 @@ html[data-dark="1"] #dock .dock-ind{box-shadow:inset 0 1px 0 rgba(255,255,255,.5
 .b3-sky[data-sky=cloud][data-tod=n],.b3-sky[data-sky=fog][data-tod=n]{background:linear-gradient(175deg,#0B1121 0%,#1A2540 60%,#2B3855 100%)}
 .b3-sky[data-sky=rain][data-tod=n]{background:linear-gradient(175deg,#070C17 0%,#141E34 60%,#22304A 100%)}
 .b3-sky[data-sky=storm][data-tod=n]{background:linear-gradient(175deg,#06070E 0%,#151829 55%,#262A44 100%)}
+/* nền theo giờ trong ngày */
+.b3-sky[data-sky=sun][data-ph=dawn]{background:linear-gradient(165deg,#34447F 0%,#8D74B0 45%,#F0A39C 78%,#FFD39A 100%)}
+.b3-sky[data-sky=sun][data-ph=am]{background:linear-gradient(160deg,#2F78D6 0%,#5BA0EA 52%,#97CBF5 100%)}
+.b3-sky[data-sky=sun][data-ph=noon]{background:linear-gradient(160deg,#0C57C9 0%,#1F7AE6 50%,#4FA6F4 100%)}
+.b3-sky[data-sky=sun][data-ph=pm]{background:linear-gradient(160deg,#235CB5 0%,#4F7FC4 48%,#D79A6A 100%)}
+.b3-sky[data-sky=sun][data-ph=dusk]{background:linear-gradient(165deg,#283C86 0%,#6A57A2 45%,#D9798A 78%,#F7AE73 100%)}
+.b3-sky[data-ph=am] .b3-sun{left:30%}.b3-sky[data-ph=pm] .b3-sun{left:50%;top:-70px}
 html[data-dark="1"] .t2-hero.b3-sky{box-shadow:0 22px 44px -26px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.07) inset}
 
 .b3-skybg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
@@ -12898,12 +12905,17 @@ function b3_moon(ld) {
   /* trăng theo ngày âm lịch (dùng lại moonSvg), thêm quầng sáng */
   return '<div class="b3-moon"><i class="b3-mglow"></i>' + moonSvg(ld, 64).replace('class="td-moon"', 'class="b3-msvg"') + '</div>';
 }
+/* các khung giờ: đêm 19h-4h30, bình minh 4h30-6h30, sáng 6h30-10h30, trưa 10h30-15h30, chiều 15h30-17h30, hoàng hôn 17h30-19h */
+function b3_phase(m) {
+  if (m < 270 || m >= 1140) return 'n';
+  if (m < 390) return 'dawn'; if (m < 630) return 'am'; if (m < 930) return 'noon'; if (m < 1050) return 'pm'; return 'dusk';
+}
 function b3_skyLayers(st, ld) {
   const k = st.kind, n = st.night; let s = '';
   if (n) {
     if (k === 'sun' || k === 'pcloud') s += b3_stars(70) + b3_moon(ld);
     else if (k === 'cloud' || k === 'fog') s += b3_stars(24) + b3_moon(ld);
-  } else if (k === 'sun' || k === 'pcloud') s += '<div class="b3-sun"><i class="b3-rays"></i><i class="b3-glow"></i><i class="b3-disc"></i></div>';
+  } else if (k === 'sun' || k === 'pcloud') s += (st.ph === 'am' || st.ph === 'noon' || st.ph === 'pm' ? b3_clouds(3, 'w', 5) : '') + '<div class="b3-sun"><i class="b3-rays"></i><i class="b3-glow"></i><i class="b3-disc"></i></div>';
   else if (k === 'cloud' || k === 'fog') s += '<div class="b3-sun dim"><i class="b3-glow"></i></div>';
   return '<div class="b3-skybg" aria-hidden="true">' + s + '<i class="b3-scrim"></i></div>';
 }
@@ -13132,9 +13144,10 @@ t2Hero = function (D) {
   const wxRow = '<div class="b3-wx"' + (st.has ? ' data-tip="' + esc(wxTxt + (S.wx.cur.apparent_temperature != null ? ' · cảm giác như ' + Math.round(S.wx.cur.apparent_temperature) + '°' : '') + (S.wx.cur.relative_humidity_2m != null ? ' · độ ẩm ' + S.wx.cur.relative_humidity_2m + '%' : '')) + '"' : '') + '>' +
     (st.has ? '<span class="b3-wi">' + wxIcon(st.kind, !st.night) + '</span><b class="b3-tp">' + st.temp + '°</b>' : '') +
     '<span class="b3-wm"><span>' + city + (st.has ? ' · ' + wxTxt : '') + '</span><span>' + lunar + '</span></span></div>';
-  const live = showWx && st.has;
-  const sky = live ? ' data-sky="' + st.kind + '" data-tod="' + (st.night ? 'n' : st.dusk ? 'k' : 'd') + '"' : ' data-sky="plain" data-tod="' + (st.night ? 'n' : 'd') + '"';
-  return '<section class="t2-hero b3-sky"' + sky + '>' + (live ? b3_skyLayers(st, lu.d) : b3_skyLayers({ kind: st.night ? 'sun' : 'none', night: st.night }, lu.d)) +
+  /* nền bảng chào đổi theo giờ trong ngày, không phụ thuộc thời tiết */
+  const ph = b3_phase(st.now); const sk = { kind: 'sun', night: ph === 'n', dusk: ph === 'dawn' || ph === 'dusk', ph };
+  const sky = ' data-sky="sun" data-ph="' + ph + '" data-tod="' + (ph === 'n' ? 'n' : sk.dusk ? 'k' : 'd') + '"';
+  return '<section class="t2-hero b3-sky"' + sky + '>' + b3_skyLayers(sk, lu.d) +
     '<div class="vc-layer" aria-label="Từ vựng tiếng Anh"></div>' +
     '<div class="t2-hl"><h1 data-go="cal:D:' + D.t + '"><span class="dw">' + DOWT[d.getDay()] + ',</span><br><span class="dd">' + d.getDate() + ' tháng ' + (d.getMonth() + 1) + '</span></h1><p class="t2-say">' + say + '</p></div>' +
     '<div class="t2-hr b3-hr">' + (showWx ? wxRow + '<div class="b3-pw">' + b3_sunPath(st) + '</div>' : '<div class="b3-wx"><span class="b3-wm"><span>' + city + '</span><span>' + lunar + '</span></span></div>') +
