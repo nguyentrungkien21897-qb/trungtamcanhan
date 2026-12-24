@@ -3988,13 +3988,19 @@ html[data-dark="1"] .b3-sg-i.k-late{--k:#FF7B7F}html[data-dark="1"] .b3-sg-i.k-p
 .b3-sb{border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent);color:var(--ink);border-radius:40px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
 .b3-sb:hover{border-color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
 
-/* từ vựng tiếng Anh trôi */
-.vc-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
-.vc-cnt{position:absolute;left:48px;bottom:12px;font-size:11.5px;letter-spacing:.04em;color:#fff;opacity:.62;text-shadow:0 1px 8px rgba(0,16,50,.4)}
-.vc-chip{position:absolute;left:0;pointer-events:auto;cursor:pointer;font:700 20px/1 inherit;font-family:inherit;color:#fff;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:10px 20px;white-space:nowrap;text-shadow:0 1px 8px rgba(0,16,50,.35);animation:vcdrift linear 1 both;will-change:transform,opacity;transition:background .18s}
-.vc-chip:hover,.vc-chip:focus-visible,.vc-chip.on{background:rgba(255,255,255,.3);outline:0}
-.vc-layer.hold .vc-chip{animation-play-state:paused}
-.vc-card{position:absolute;z-index:5;width:min(300px,calc(100% - 16px));pointer-events:auto;cursor:default;background:#fff;color:#1b2540;border-radius:16px;padding:14px 16px 12px;box-shadow:0 14px 36px rgba(8,20,56,.38);font-size:14px;line-height:1.4;text-shadow:none}
+/* từ vựng tiếng Anh trôi: không hộp, mỗi hàng là một băng chạy lặp (CSS thuần nên không bao giờ dồn cụm) */
+.vc-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.vc-words{position:absolute;inset:0;pointer-events:none;-webkit-mask-composite:source-in;mask-composite:intersect}
+.vc-cnt{position:absolute;left:48px;bottom:12px;font-size:11.5px;letter-spacing:.04em;color:#fff;opacity:.62}
+.vc-row{position:absolute;left:0;width:100%;display:flex;align-items:center}
+.vc-track{display:flex;align-items:center;width:max-content;white-space:nowrap;animation:vcrun linear infinite;will-change:transform}
+.vc-layer.hold .vc-track{animation-play-state:paused}
+@keyframes vcrun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.vc-wd{pointer-events:auto;cursor:default;display:inline-block;font-weight:600;line-height:1.1;user-select:none;-webkit-user-select:none;transition:opacity .15s,transform .15s}
+.vc-wd.t{font-weight:800}
+.vc-wd.k0{color:#f2b8b5}.vc-wd.k1{color:#f3cfa6}.vc-wd.k2{color:#efe3a4}.vc-wd.k3{color:#c5e3b0}.vc-wd.k4{color:#a9e0cf}.vc-wd.k5{color:#a8dce6}.vc-wd.k6{color:#b0cdf0}.vc-wd.k7{color:#c8bdee}.vc-wd.k8{color:#e8bfdc}.vc-wd.k9{color:#f0c4b4}
+.vc-wd.hl{opacity:1!important;transform:scale(1.12);color:#fff}
+.vc-card{position:absolute;z-index:6;width:min(300px,calc(100% - 16px));pointer-events:auto;cursor:default;background:#fff;color:#1b2540;border-radius:16px;padding:14px 16px 12px;box-shadow:0 14px 36px rgba(8,20,56,.38);font-size:14px;line-height:1.4;text-shadow:none}
 .vc-card .vc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vc-card .vc-w{font-size:22px;font-weight:700}
 .vc-card .vc-pos{font-size:12px;color:#5b6786}
@@ -4004,19 +4010,14 @@ html[data-dark="1"] .b3-sg-i.k-late{--k:#FF7B7F}html[data-dark="1"] .b3-sg-i.k-p
 .vc-card .vc-vi{font-size:16px;font-weight:600;margin:0 0 4px}.vc-card .vc-ex{margin:0 0 10px;color:#5b6786;font-style:italic}
 .vc-card .vc-ft{display:flex;gap:8px}.vc-card .vc-ft button{flex:1;border-radius:999px;border:1px solid #cdd6ee;background:#fff;color:#1b2540;padding:7px 0;font:600 13px inherit;font-family:inherit;cursor:pointer}
 .vc-card .vc-ft .ok{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-.vc-card .vc-new{margin:0}
-.vc-fin{pointer-events:none;font-weight:500;font-size:14px;opacity:.85}
-.vc-h{display:flex;align-items:center;gap:10px;font-size:26px;margin:0 0 6px}
 .vc-new{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--ac);color:#fff}
-.vc-vi{font-size:17px;margin:0 0 8px}.vc-ex{margin:0 0 14px;color:var(--mute,#6b7280);font-style:italic}
-@keyframes vcdrift{0%{transform:translateX(var(--lw));opacity:0}7%{opacity:1}93%{opacity:1}100%{transform:translateX(-110%);opacity:0}}
 /* ---------- màn hẹp ---------- */
 @media (max-width:1000px){.b3-row.two{grid-template-columns:1fr}}
 @media (max-width:760px){
   .t2-hero.b3-sky{padding:28px 22px 24px;border-radius:22px;gap:20px;margin-top:0}
   .b3-sun{left:auto;right:-90px;top:-100px}
   .b3-moon{left:auto;right:24px;top:20px;width:52px;height:52px}.b3-msvg{width:52px;height:52px}
-  .t2-hero.b3-sky{padding-top:92px;padding-bottom:40px}.vc-cnt{left:22px}.vc-chip{font-size:17px;padding:9px 16px}
+  .t2-hero.b3-sky{padding-top:92px;padding-bottom:40px}.vc-cnt{left:22px}
   .b3-hr{flex-basis:100%}
   .b3-tp{font-size:42px}.b3-wi{width:46px;height:46px}
   .b3-sts{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -12911,9 +12912,8 @@ function b3_skyLayers(st, ld) {
 /* ---------- TỪ VỰNG TIẾNG ANH TRÔI TRÊN BẢNG CHÀO ----------
    Trình độ A2-B1. Từ, phiên âm, nghĩa và mức CEFR lấy theo từ điển Prep (lib.prepedu.com); câu ví dụ tự viết. Mỗi dòng: [từ, nghĩa, ví dụ, loại từ, IPA, CEFR]. Mỗi ngày: VC.NEW từ mới + tối đa VC.REV từ cần ôn, cùng lúc VC.LANES từ trôi.
    Ôn lại sau 1, 3, 7, 14, 30 ngày. Tiến độ lưu ở Settings (khóa "vocab") nên đồng bộ giữa các máy. */
-const VC = { NEW: 5, REV: 10, LANES: 4, SEC: 24, INT: [1, 3, 7, 14, 30] };
+const VC = { NEW: 5, REV: 10, INT: [1, 3, 7, 14, 30], DENS: 62, SIZE: 78, SPEED: 114, BG: 32 };
 const VC_WORDS = [["manage","Xoay sở được","She manages a small team of five people.","động từ","ˈmænədʒ","B1"],["improve","Cải thiện","I want to improve my English this year.","động từ","ɪmˈpruːv","A2"],["decide","Quyết định","We decided to move to a new office.","động từ","dɪˈsaɪd","A2"],["suggest","Gợi ý","Can you suggest a good restaurant nearby?","động từ","səˈdʒest","B1"],["prepare","Chuẩn bị","I need to prepare for tomorrow's meeting.","động từ","prɪˈper","A2"],["arrange","Sắp xếp","Let's arrange a time to meet next week.","động từ","əˈreɪndʒ","B1"],["schedule","Lịch trình","My schedule is very busy this week.","danh từ","ˈskedʒuːl","B1"],["appointment","Cuộc hẹn","I have a doctor's appointment at ten.","danh từ","əˈpɔɪntmənt","A2"],["meeting","Cuộc họp","The meeting starts at nine o'clock.","danh từ","ˈmiːɾɪŋ","A2"],["customer","Khách hàng","The customer asked about the price.","danh từ","ˈkʌstəmər","A2"],["advice","Lời khuyên","Can I ask you for some advice?","danh từ","ədˈvaɪs","A2"],["experience","Trải nghiệm","She has five years of experience in sales.","danh từ","ɪkˈspɪriːəns","B1"],["opportunity","Cơ hội","This job is a great opportunity for me.","danh từ","ˌɑːpərˈtuːnəɾiː","B1"],["decision","Quyết định","It was a difficult decision to make.","danh từ","dɪˈsɪʒən","B1"],["discuss","Thảo luận","We need to discuss the plan together.","động từ","dɪˈskʌs","A2"],["agree","Đồng ý","I agree with your idea.","động từ","əˈgriː","B1"],["refuse","Từ chối","He refused to answer the question.","động từ","rɪˈfjuːz","B1"],["accept","Chấp nhận","She accepted the job offer yesterday.","động từ","əkˈsept","B1"],["reduce","Giảm","We should reduce our monthly costs.","động từ","rɪˈduːs","B1"],["avoid","Tránh","Try to avoid eating too much sugar.","động từ","əˈvɔɪd","B1"],["protect","Bảo vệ","Wear a hat to protect your face from the sun.","động từ","prəˈtekt","B1"],["support","Hỗ trợ","My family always supports my decisions.","động từ","səˈpɔːrt","B1"],["achieve","Đạt được","He worked hard to achieve his goal.","động từ","əˈtʃiːv","B1"],["succeed","Thành công","If you practise every day, you will succeed.","động từ","səkˈsiːd","B1"],["fail","Trượt (thi)","I failed the test, but I will try again.","động từ","feɪl","A2"],["believe","Tin","I believe you can do it.","động từ","bɪˈliːv","A2"],["expect","Mong đợi","I expect the package to arrive tomorrow.","động từ","ɪkˈspekt","B1"],["imagine","Tưởng tượng","Imagine you are on a beach right now.","động từ","ɪˈmædʒɪn","B1"],["notice","Nhận thấy","Did you notice the new sign outside?","động từ","ˈnoʊɾɪs","B1"],["realize","Nhận ra","I realized I had made a mistake.","động từ","ˈriːəlaɪz","B1"],["explain","Giải thích","Can you explain how this works?","động từ","ɪkˈspleɪn","A2"],["describe","Mô tả","Please describe the problem to me.","động từ","dɪˈskraɪb","A2"],["recommend","Gợi ý","I recommend this book to everyone.","động từ","ˌrekəˈmend","B1"],["borrow","Mượn","Can I borrow your pen for a minute?","động từ","ˈbɑːroʊ","A2"],["lend","Cho mượn","Could you lend me some money until Monday?","động từ","lend","A2"],["receive","Nhận","I received your email this morning.","động từ","rɪˈsiːv","A2"],["deliver","Giao hàng","They deliver food to your door.","động từ","dɪˈlɪvər","B1"],["repair","Sửa chữa","I need to repair my phone screen.","động từ","rɪˈper","A2"],["replace","Thay thế","We have to replace the old printer.","động từ","rɪˈpleɪs","B1"],["compare","So sánh","Let's compare the prices of the two phones.","động từ","kəmˈper","B1"],["shout","La","Don't shout, I can hear you.","động từ","ʃaʊt","A2"],["comfortable","Thoải mái","This chair is very comfortable.","tính từ","ˈkʌmfərɾəbəl","A2"],["convenient","Thuận tiện","The apartment is convenient for work.","tính từ","kənˈviːniːənt","B1"],["available","Có sẵn","Is this room available next week?","tính từ","əˈveɪləbəl","A2"],["necessary","Cần thiết","It is not necessary to bring a gift.","tính từ","ˈnesəseriː","B1"],["dangerous","Nguy hiểm","Swimming here is dangerous.","tính từ","ˈdeɪndʒərəs","A2"],["popular","Phổ biến","This song is very popular in Vietnam.","tính từ","ˈpɑːpjələr","A2"],["familiar","Quen thuộc","Her face looks familiar to me.","tính từ","fəˈmɪliːjər","B1"],["probably","Rất có thể","It will probably rain this evening.","trạng từ","ˈprɑːbəbliː","A2"],["especially","Đặc biệt là","I like fruit, especially mangoes.","trạng từ","ɪˈspeʃəliː","A2"],["actually","Thực ra","Actually, I prefer tea to coffee.","trạng từ","ˈæktʃuːəliː","B1"],["recently","Gần đây","I recently started a new job.","trạng từ","ˈriːsəntliː","B1"],["usually","Thường","I usually wake up at six.","trạng từ","ˈjuːʒuːəliː","A2"],["suddenly","Đột ngột","Suddenly, the lights went out.","trạng từ","ˈsʌdənliː","B1"],["carefully","Cẩn thận","Please read the contract carefully.","trạng từ","ˈkerfəliː","A2"],["quickly","Nhanh","He quickly finished his homework.","trạng từ","ˈkwɪkliː","A2"],["already","Đã","I have already eaten lunch.","trạng từ","ɑːlˈrediː","A2"],["anymore","Không còn nữa","I don't live in that city anymore.","trạng từ","ˌeniːˈmɔːr","A2"],["instead","Thay vào đó","I stayed home instead of going out.","trạng từ","ɪnˈsted","A2"],["during","Trong suốt","I fell asleep during the film.","giới từ","ˈdʊrɪŋ","A2"],["among","Giữa","She is the tallest among her friends.","giới từ","əˈmʌŋ","B1"],["beyond","Phía bên kia","The village is just beyond the river.","giới từ","biːˈjɑːnd","B1"],["health","Sức khỏe","Good health is more important than money.","danh từ","helθ","A2"],["exercise","Tập thể dục","I exercise for thirty minutes every morning.","danh từ","ˈeksərsaɪz","A2"],["diet","Chế độ ăn uống","She is on a healthy diet.","danh từ","ˈdaɪət","B1"],["medicine","Thuốc","Take this medicine twice a day.","danh từ","ˈmedɪsən","A2"],["headache","Đau đầu","I have a terrible headache today.","danh từ","ˈhedeɪk","A2"],["fever","Sốt","The child has a high fever.","danh từ","ˈfiːvər","B1"],["cough","Ho","He has had a cough for a week.","động từ","kɑːf","B1"],["stressed","Căng thẳng","I feel stressed because of work.","tính từ","strest","B1"],["relax","Thư giãn","I like to relax by listening to music.","động từ","rɪˈlæks","B1"],["habit","Thói quen","Reading before bed is a good habit.","danh từ","ˈhæbɪt","B1"],["neighbour","Hàng xóm","My neighbour is very friendly.","danh từ","ˈneɪbər","A2"],["relative","Người thân","Many relatives came for the holiday.","danh từ","ˈreləɾɪv","B1"],["mood","Tâm trạng","He is in a bad mood today.","danh từ","muːd","B1"],["polite","Lịch sự","It is polite to say thank you.","tính từ","pəˈlaɪt","A2"],["honest","Trung thực","Please be honest with me.","tính từ","ˈɑːnɪst","B1"],["patient","Kiên nhẫn","Teachers need to be patient.","tính từ","ˈpeɪʃənt","B1"],["confident","Tự tin","She felt confident before the interview.","tính từ","ˈkɑːnfədənt","B1"],["nervous","Lo lắng","I was nervous on my first day.","tính từ","ˈnɜrvəs","B1"],["generous","Hào phóng","He is generous with his time.","tính từ","ˈdʒenərəs","B1"],["shy","Nhút nhát","The shy boy hid behind his mother.","tính từ","ʃaɪ","B1"],["salary","Lương","The salary is paid at the end of the month.","danh từ","ˈsæləriː","B1"],["discount","Giảm giá","The shop gives a ten percent discount.","danh từ","ˈdɪskaʊnt","A2"],["receipt","Biên nhận","Keep the receipt in case you need to return it.","danh từ","rɪˈsiːt","A2"],["refund","Hoàn tiền","I asked for a refund because it was broken.","danh từ","ˈriːfʌnd","B1"],["bill","Hoá đơn","I paid the electricity bill online.","danh từ","bɪl","A2"],["save","Để dành","I try to save some money every month.","động từ","seɪv","A2"],["spend","Chi tiêu","I spend too much time on my phone.","động từ","spend","A2"],["waste","Sự lãng phí","Buying that coat was a waste of money.","danh từ","weɪst","B1"],["journey","Chuyến đi","The journey from Da Nang to Hue takes about three hours.","danh từ","ˈdʒɜrniː","A2"],["passport","Hộ chiếu","Don't forget to bring your passport to the airport.","danh từ","ˈpæspɔːrt","A2"],["luggage","Hành lý","I lost my luggage on the way to Hanoi.","danh từ","ˈlʌgɪdʒ","A2"],["crowded","Đông đúc","The market was crowded on Saturday morning.","tính từ","ˈkraʊdɪd","A2"],["traffic","Giao thông","There was a lot of traffic, so I was late.","danh từ","ˈtræfɪk","A2"],["airport","Sân bay","We arrived at the airport two hours early.","danh từ","ˈerpɔːrt","A2"],["reservation","Đặt chỗ","I made a reservation for four people at seven.","danh từ","ˌrezərˈveɪʃən","B1"],["destination","Điểm đến","Our final destination is a small island.","danh từ","ˌdestəˈneɪʃən","B1"],["order","Đơn hàng","I'd like to place an order for two coffees.","danh từ","ˈɔːrdər","A2"],["menu","Thực đơn","Can I see the menu, please?","danh từ","ˈmenjuː","A2"],["recipe","Công thức nấu ăn","My mother gave me her recipe for chicken soup.","danh từ","ˈresəpiː","B1"],["ingredient","Nguyên liệu","Fresh herbs are the secret ingredient in this dish.","danh từ","ɪnˈgriːdiːənt","B1"],["delicious","Ngon","The soup was absolutely delicious.","tính từ","dɪˈlɪʃəs","B1"],["healthy","Khỏe mạnh","Eating vegetables helps you stay healthy.","tính từ","ˈhelθiː","A2"],["colleague","Đồng nghiệp","My colleague helped me finish the report.","danh từ","ˈkɑːliːg","A2"],["employee","Nhân viên","The company has about two hundred employees.","danh từ","ɪmˈplɔɪiː","B1"],["interview","Phỏng vấn","I have a job interview on Monday morning.","danh từ","ˈɪnɾərvjuː","B1"],["career","Sự nghiệp","She started her career as a teacher.","danh từ","kəˈrɪr","B1"],["project","Dự án","We are working on a big project this month.","danh từ","ˈprɑːdʒekt","A2"],["report","Báo cáo","I have to write a report before Friday.","danh từ","rɪˈpɔːrt","B1"],["skill","Kỹ năng","Speaking clearly is an important skill at work.","danh từ","skɪl","B1"],["training","Đào tạo","All new staff get one week of training.","danh từ","ˈtreɪnɪŋ","B1"],["efficient","Hiệu quả","This new system is faster and more efficient.","tính từ","ɪˈfɪʃənt","B1"],["celebrate","Ăn mừng","We celebrate the New Year with our family.","động từ","ˈseləbreɪt","B1"],["festival","Lễ hội","The lantern festival is my favourite event.","danh từ","ˈfestəvəl","B1"],["culture","Văn hóa","I like learning about other cultures.","danh từ","ˈkʌltʃər","B1"],["memory","Bộ nhớ","I have happy memories of that summer.","danh từ","ˈmeməriː","A2"],["adventure","Phiêu lưu","Our trip to the mountains was a real adventure.","danh từ","ədˈventʃər","A2"],["nature","Thiên nhiên","On weekends I like to spend time in nature.","danh từ","ˈneɪtʃər","A2"],["pollution","Ô nhiễm","Air pollution is a big problem in many cities.","danh từ","pəˈluːʃən","B1"],["temperature","Nhiệt độ","The temperature dropped to ten degrees last night.","danh từ","ˈtempərətʃər","A2"],["forecast","Dự báo","The weather forecast says it will rain tomorrow.","danh từ","ˈfɔːrkæst","B1"],["climate","Khí hậu","The climate here is hot and humid.","danh từ","ˈklaɪmət","B1"],["disappointed","Thất vọng","I was disappointed with the result.","tính từ","ˌdɪsəˈpɔɪnɾɪd","B1"],["embarrassed","Ngượng ngùng","He felt embarrassed when he forgot her name.","tính từ","ɪmˈberəst","B1"],["jealous","Ghen","She was jealous of her brother's new bike.","tính từ","ˈdʒeləs","B1"],["proud","Tự hào","My parents are proud of me.","tính từ","praʊd","B1"],["worried","Lo lắng","I'm worried about tomorrow's exam.","tính từ","ˈwɜriːd","A2"],["curious","Tò mò","The children were curious about the new teacher.","tính từ","ˈkjʊriːəs","B1"],["warn","Cảnh báo","The sign warns people about the deep water.","động từ","wɔːrn","B1"],["promise","Hứa","I promise I will call you tonight.","động từ","ˈprɑːmɪs","B1"],["apologize","Xin lỗi","I apologize for being late.","động từ","əˈpɑːlədʒaɪz","B1"],["complain","Phàn nàn","Customers complained about the slow service.","động từ","kəmˈpleɪn","B1"],["introduce","Giới thiệu","Let me introduce my friend Linh.","động từ","ˌɪntrəˈduːs","B1"],["communicate","Giao tiếp","We communicate by email every day.","động từ","kəˈmjuːnəkeɪt","B1"],["attend","Tham dự","Over fifty people attended the meeting.","động từ","əˈtend","B1"],["depend","Phụ thuộc","It depends on the weather.","động từ","dɪˈpend","B1"],["include","Bao gồm","The price includes breakfast.","động từ","ɪnˈkluːd","A2"],["require","Yêu cầu","This job requires good English.","động từ","rɪˈkwaɪr","B1"],["provide","Cung cấp","The hotel provides free Wi-Fi.","động từ","prəˈvaɪd","B1"],["create","Tạo ra","She created a new logo for the shop.","động từ","kriːˈeɪt","B1"],["develop","Phát triển","The company is developing a new app.","động từ","dɪˈveləp","B1"],["produce","Sản xuất","This factory produces about a thousand bikes a month.","động từ","prəˈduːs","B1"],["collect","Sưu tầm","He collects old stamps from different countries.","động từ","kəˈlekt","A2"],["share","Chia sẻ","Can we share a taxi to the station?","động từ","ʃer","A2"],["argue","Tranh cãi","They argued about who should pay.","động từ","ˈɑːrgjuː","B1"],["encourage","Khuyến khích","My teacher encouraged me to keep studying.","động từ","ɪnˈkɜrɪdʒ","B1"],["damage","Làm hỏng","The storm damaged several houses.","động từ","ˈdæmɪdʒ","B1"],["connect","Kết nối","Please connect your phone to the Wi-Fi.","động từ","kəˈnekt","B1"],["wonder","Tự hỏi","I wonder what time the shop opens.","động từ","ˈwʌndər","B1"],["guess","Đoán","Can you guess how old he is?","động từ","ges","A2"],["prefer","Thích hơn","I prefer walking to taking the bus.","động từ","prɪˈfɜr","A2"],["useful","Có ích","This app is really useful for learning words.","tính từ","ˈjuːsfəl","A2"],["lonely","Cô đơn","She felt lonely in the big city.","tính từ","ˈloʊnliː","B1"],["independent","Độc lập","My sister is very independent.","tính từ","ˌɪndɪˈpendənt","B1"],["traditional","Truyền thống","We ate a traditional meal for Tet.","tính từ","trəˈdɪʃənəl","B1"],["modern","Hiện đại","They live in a modern apartment.","tính từ","ˈmɑːdərn","B1"],["local","Địa phương","I buy fruit from a local market.","tính từ","ˈloʊkəl","B1"],["foreign","Nước ngoài","She speaks three foreign languages.","tính từ","ˈfɔːrən","A2"],["fashion","Mốt","She works in the fashion industry.","danh từ","ˈfæʃən","A2"],["fortunately","May mắn thay","Fortunately, nobody was hurt.","trạng từ","ˈfɔːrtʃənətliː","B1"],["nearly","Gần như","I nearly missed the last bus.","trạng từ","ˈnɪrliː","A2"]];
-const vcSt = { lanes: [], q: 0, lw: 0 };
 function vcToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function vcAddDays(ds, n) { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function vcLoad() {
@@ -12931,41 +12931,54 @@ function vcLoad() {
 }
 function vcPending(v) { return (v.list || []).filter(k => vcRow(k) && v.done.indexOf(k) < 0); }
 function vcRow(k) { return VC_WORDS.find(r => r[0] === k); }
-function vcPick(v, skip) {
-  const p = vcPending(v).filter(k => skip.indexOf(k) < 0);
-  if (!p.length) return null;
-  vcSt.q = (vcSt.q + 1) % 1000; return p[vcSt.q % p.length];
+
+const VC_PAL = 10;
+function vcRnd(seed) { let s = seed % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function vcMask(layer, wr) {
+  /* chỗ nào có chữ ngày, thời tiết, nút bấm thì từ vựng mờ hẳn đi để không lấn thông tin chính */
+  const L = layer.getBoundingClientRect(); const g = [];
+  layer.parentNode.querySelectorAll('.t2-hl, .b3-hr').forEach(el => {
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return;
+    const cx = r.left - L.left + r.width / 2, cy = r.top - L.top + r.height / 2;
+    g.push('radial-gradient(ellipse ' + Math.round(r.width / 2 + 40) + 'px ' + Math.round(r.height / 2 + 30) + 'px at ' + Math.round(cx) + 'px ' + Math.round(cy) + 'px,rgba(0,0,0,0) 62%,#000 100%)');
+  });
+  const m = g.join(','); wr.style.webkitMaskImage = m; wr.style.maskImage = m;
 }
 function vcMount() {
   const layer = document.querySelector('.vc-layer'); if (!layer) return;
   if (setting('show_vocab', '1') === '0') { layer.style.display = 'none'; return; }
-  if (layer.dataset.m === '1') return; layer.dataset.m = '1';
-  const v = vcLoad(); const pend = vcPending(v);
-  const lw = layer.clientWidth || 800; const narrow = lw < 760;
-  const n = Math.min(narrow ? 2 : VC.LANES, Math.max(pend.length, 1)); const sec = narrow ? 18 : VC.SEC;
-  /* rải đều theo chiều cao bảng, mỗi làn một tốc độ và một điểm xuất phát lệch nhau để các từ không co cụm */
-  const lh = layer.clientHeight || 340; const fr = narrow ? [0.05, 0.5] : [0.08, 0.58, 0.33, 0.8]; const ph = [0, 0.5, 0.25, 0.75]; const sp = [1, 1.18, 0.92, 1.1];
-  const tops = fr.map(f => Math.round(Math.min(f * lh, lh - 56))); const dur = i => Math.round(sec * sp[i]);
-  const now = Date.now(); const used = [];
-  let h = '<div class="vc-cnt">Từ vựng hôm nay · ' + v.done.length + '/' + (v.list || []).length + '</div>';
-  if (!pend.length) h += '<span class="vc-chip vc-fin" style="top:' + tops[0] + 'px;--lw:' + lw + 'px;animation-duration:' + sec + 's">Xong từ vựng hôm nay</span>';
-  else for (let i = 0; i < n; i++) {
-    const old = vcSt.lanes[i]; let k = old && pend.indexOf(old.k) >= 0 && used.indexOf(old.k) < 0 ? old.k : vcPick(v, used);
-    if (!k || used.indexOf(k) >= 0) continue; used.push(k);
-    const t0 = old && old.k === k ? old.t0 : now - ph[i] * dur(i) * 1000; vcSt.lanes[i] = { k, t0 };
-    const el = Math.max(0, Math.min(dur(i) - 0.5, (now - t0) / 1000));
-    h += '<button type="button" class="vc-chip" data-k="' + esc(k) + '" data-lane="' + i + '" style="top:' + tops[i] + 'px;--lw:' + lw + 'px;animation-duration:' + dur(i) + 's;animation-delay:-' + el.toFixed(1) + 's">' + esc(k) + '</button>';
+  const Wd = layer.clientWidth, H = layer.clientHeight; if (Wd < 50 || H < 50) return; /* chưa có kích thước thật: thử lại lần sau */
+  const key = Wd + 'x' + H; if (layer.dataset.m === key) return;
+  if (layer.classList.contains('hold')) return;
+  layer.dataset.m = key;
+  const v = vcLoad(); const pend = vcPending(v); const todayK = {}; pend.forEach(k => todayK[k] = 1);
+  const rnd = vcRnd(+vcToday().replace(/-/g, '')); const pick = a => a[Math.floor(rnd() * a.length)];
+  const sc = VC.SIZE / 100; const rh = Math.round(44 * (VC.SIZE > 120 ? 1.15 : 1)); const rows = Math.max(3, Math.floor(H / rh));
+  const gapBase = 260 - VC.DENS * 2.3; const sizes = [12, 14, 16, 19, 23, 28, 34];
+  const pool = VC_WORDS.map(r => r[0]).sort(() => rnd() - .5); let pi = 0;
+  const wr = document.createElement('div'); wr.className = 'vc-words';
+  for (let i = 0; i < rows; i++) {
+    const row = document.createElement('div'); row.className = 'vc-row'; row.style.cssText = 'height:' + rh + 'px;top:' + ((H - rh) * (i / (rows - 1 || 1))).toFixed(1) + 'px';
+    const tr = document.createElement('div'); tr.className = 'vc-track';
+    let est = 0; const half = [];
+    while (est < Wd * 1.15 || half.length < 4) {
+      const k = pool[pi++ % pool.length]; const t = !!todayK[k];
+      const sz = Math.round((t ? pick([22, 26, 30, 34]) : pick(sizes)) * sc);
+      const op = t ? 1 : Math.min(.98, (VC.BG / 100) * (.7 + sz / (34 * sc) * .5));
+      const gap = gapBase * (.5 + rnd() * 1.1) + 10; const dy = Math.round((rnd() - .5) * 10); const c = Math.floor(rnd() * VC_PAL);
+      half.push({ k, t, sz, op, gap, dy, c }); est += k.length * sz * .56 + gap;
+    }
+    const mk = a => a.map(o => '<span class="vc-wd' + (o.t ? ' t' : '') + ' k' + o.c + '" data-k="' + esc(o.k) + '" style="font-size:' + o.sz + 'px;opacity:' + o.op.toFixed(2) + ';margin-right:' + o.gap.toFixed(0) + 'px;transform:translateY(' + o.dy + 'px)">' + esc(o.k) + '</span>').join('');
+    tr.innerHTML = mk(half) + mk(half);
+    const dur = est / (34 + rnd() * 26) * (100 / VC.SPEED);
+    tr.style.animationDuration = dur.toFixed(1) + 's'; tr.style.animationDelay = '-' + (rnd() * dur).toFixed(1) + 's';
+    row.appendChild(tr); wr.appendChild(row);
   }
-  layer.innerHTML = h;
-  layer.onanimationend = e => {
-    const c = e.target.closest('.vc-chip'); if (!c) return;
-    const v2 = vcLoad(); const i = +c.dataset.lane; const others = vcSt.lanes.map(l => l && l.k).filter((x, j) => j !== i);
-    const k = vcPick(v2, others);
-    if (!k) { c.remove(); return; }
-    vcSt.lanes[i] = { k, t0: Date.now() }; c.textContent = k; c.dataset.k = k;
-    c.style.animation = 'none'; c.style.animationDelay = '0s'; void c.offsetWidth; c.style.animation = '';
-  };
+  layer.innerHTML = '<div class="vc-cnt">Từ vựng hôm nay · ' + v.done.length + '/' + (v.list || []).length + '</div>'; layer.insertBefore(wr, layer.firstChild);
+  vcMask(layer, wr);
 }
+let vcRz = 0;
+window.addEventListener('resize', () => { clearTimeout(vcRz); vcRz = setTimeout(() => { const l = document.querySelector('.vc-layer'); if (l && !l.classList.contains('hold')) { l.dataset.m = ''; vcMount(); } }, 250); });
 function vcSay(txt, auto) {
   try {
     if (auto && !(navigator.userActivation && navigator.userActivation.hasBeenActive)) return; /* trình duyệt chặn âm thanh tự phát khi chưa bấm gì */
@@ -12975,25 +12988,26 @@ function vcSay(txt, auto) {
 let vcLeave = 0;
 function vcClose() {
   clearTimeout(vcLeave);
-  const layer = document.querySelector('.vc-layer'); if (!layer) return;
-  layer.classList.remove('hold'); const c = layer.querySelector('.vc-card'); if (c) c.remove();
-  layer.querySelectorAll('.vc-chip.on').forEach(x => x.classList.remove('on'));
+  const hero = document.querySelector('.b3-sky'); if (!hero) return;
+  const layer = hero.querySelector('.vc-layer'); if (layer) layer.classList.remove('hold');
+  const c = hero.querySelector('.vc-card'); if (c) c.remove();
+  hero.querySelectorAll('.vc-wd.hl').forEach(x => x.classList.remove('hl'));
 }
 function vcOpen(chip) {
   const k = chip.dataset.k; const r = vcRow(k); if (!r) return;
-  const layer = chip.closest('.vc-layer'); if (!layer) return;
+  const layer = chip.closest('.vc-layer'); if (!layer) return; const hero = layer.parentNode;
   clearTimeout(vcLeave);
-  const old = layer.querySelector('.vc-card'); if (old && old.dataset.k === k) return;
-  if (old) old.remove(); layer.querySelectorAll('.vc-chip.on').forEach(x => x.classList.remove('on'));
+  const old = hero.querySelector('.vc-card'); if (old && old.dataset.k === k) return;
+  if (old) old.remove(); hero.querySelectorAll('.vc-wd.hl').forEach(x => x.classList.remove('hl'));
   const v = vcLoad(); const nw = !v.w[k];
-  layer.classList.add('hold'); chip.classList.add('on');
+  layer.classList.add('hold'); chip.classList.add('hl');
   const card = document.createElement('div'); card.className = 'vc-card'; card.dataset.k = k;
   card.innerHTML = '<div class="vc-top"><span class="vc-w">' + esc(r[0]) + '</span><span class="vc-pos">' + esc((r[3] || '') + (r[5] ? ' · ' + r[5] : '')) + '</span>' + (nw ? '<span class="vc-new">Từ mới</span>' : '') + '</div>' +
     '<div class="vc-ipa">/' + esc(r[4] || '') + '/<button type="button" class="vc-spk" data-act="vc-say" data-k="' + esc(k) + '" aria-label="Nghe phát âm" title="Nghe phát âm">🔊</button></div>' +
     '<p class="vc-vi">' + esc(r[1]) + '</p><p class="vc-ex">“' + esc(r[2]) + '”</p>' +
-    '<div class="vc-ft"><button type="button" data-act="vc-no" data-k="' + esc(k) + '">Chưa nhớ</button><button type="button" class="ok" data-act="vc-ok" data-k="' + esc(k) + '">Đã nhớ</button></div>';
-  layer.appendChild(card);
-  const L = layer.getBoundingClientRect(), C = chip.getBoundingClientRect();
+    (v.list && v.list.indexOf(k) >= 0 && v.done.indexOf(k) < 0 ? '<div class="vc-ft"><button type="button" data-act="vc-no" data-k="' + esc(k) + '">Chưa nhớ</button><button type="button" class="ok" data-act="vc-ok" data-k="' + esc(k) + '">Đã nhớ</button></div>' : '');
+  hero.appendChild(card);
+  const L = hero.getBoundingClientRect(), C = chip.getBoundingClientRect();
   const cw = card.offsetWidth, chh = card.offsetHeight;
   let x = C.left - L.left; x = Math.max(8, Math.min(x, L.width - cw - 8));
   let y = C.bottom - L.top + 8; if (y + chh > L.height - 6) y = Math.max(6, C.top - L.top - chh - 8);
@@ -13001,20 +13015,19 @@ function vcOpen(chip) {
   vcSay(r[0], true);
 }
 (function () {
-  const inLayer = e => e.target.closest && e.target.closest('.vc-chip, .vc-card');
+  const inW = el => el && el.closest && el.closest('.vc-wd, .vc-card');
   document.addEventListener('mouseover', e => {
     if (e.pointerType === 'touch') return;
-    const c = e.target.closest && e.target.closest('.vc-chip[data-k]'); if (c) { vcOpen(c); return; }
+    const c = e.target.closest && e.target.closest('.vc-wd[data-k]'); if (c) { vcOpen(c); return; }
     if (e.target.closest && e.target.closest('.vc-card')) clearTimeout(vcLeave);
   });
   document.addEventListener('mouseout', e => {
-    if (!inLayer(e)) return; const to = e.relatedTarget;
-    if (to && to.closest && to.closest('.vc-chip, .vc-card')) return;
+    if (!inW(e.target)) return; if (inW(e.relatedTarget)) return;
     clearTimeout(vcLeave); vcLeave = setTimeout(vcClose, 220);
   });
   /* điện thoại: chạm vào từ để mở, chạm chỗ khác để đóng */
   document.addEventListener('click', e => {
-    const c = e.target.closest && e.target.closest('.vc-chip[data-k]');
+    const c = e.target.closest && e.target.closest('.vc-wd[data-k]');
     if (c) { const card = document.querySelector('.vc-card'); if (!card || card.dataset.k !== c.dataset.k) vcOpen(c); else vcClose(); return; }
     if (!(e.target.closest && e.target.closest('.vc-card'))) vcClose();
   });
@@ -13028,9 +13041,6 @@ function vcAnswer(k, ok) {
   v.w[k] = w; if (v.done.indexOf(k) < 0) v.done.push(k);
   save('Settings', { key: 'vocab', value: JSON.stringify(v) }, { silent: true });
   vcClose();
-  document.querySelectorAll('.vc-chip').forEach(c => { if (c.dataset.k === k) c.remove(); });
-  const cnt = document.querySelector('.vc-cnt'); if (cnt) cnt.textContent = 'Từ vựng hôm nay · ' + v.done.length + '/' + v.list.length;
-  vcSt.lanes = vcSt.lanes.map(l => l && l.k === k ? null : l);
   const layer = document.querySelector('.vc-layer'); if (layer) { layer.dataset.m = ''; vcMount(); }
 }
 ACT['vc-ok'] = el => vcAnswer(el.dataset.k, true);
