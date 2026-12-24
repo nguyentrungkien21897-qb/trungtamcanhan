@@ -12913,10 +12913,9 @@ function b3_phase(m) {
 function b3_skyLayers(st, ld) {
   const k = st.kind, n = st.night; let s = '';
   if (n) {
-    if (k === 'sun' || k === 'pcloud') s += b3_stars(70) + b3_moon(ld);
-    else if (k === 'cloud' || k === 'fog') s += b3_stars(24) + b3_moon(ld);
-  } else if (k === 'sun' || k === 'pcloud') s += (st.ph === 'am' || st.ph === 'noon' || st.ph === 'pm' ? b3_clouds(3, 'w', 5) : '') + '<div class="b3-sun"><i class="b3-rays"></i><i class="b3-glow"></i><i class="b3-disc"></i></div>';
-  else if (k === 'cloud' || k === 'fog') s += '<div class="b3-sun dim"><i class="b3-glow"></i></div>';
+    if (k === 'sun' || k === 'pcloud') s += b3_stars(70);
+    else if (k === 'cloud' || k === 'fog') s += b3_stars(24);
+  } else if (k === 'sun' || k === 'pcloud') s += (st.ph === 'am' || st.ph === 'noon' || st.ph === 'pm' ? b3_clouds(3, 'w', 5) : '');
   return '<div class="b3-skybg" aria-hidden="true">' + s + '<i class="b3-scrim"></i></div>';
 }
 
