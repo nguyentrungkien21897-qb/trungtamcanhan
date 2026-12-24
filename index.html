@@ -3988,13 +3988,23 @@ html[data-dark="1"] .b3-sg-i.k-late{--k:#FF7B7F}html[data-dark="1"] .b3-sg-i.k-p
 .b3-sb{border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent);color:var(--ink);border-radius:40px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
 .b3-sb:hover{border-color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
 
+/* từ vựng tiếng Anh trôi */
+.vc-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
+.vc-cnt{position:absolute;left:48px;bottom:12px;font-size:11.5px;letter-spacing:.04em;color:#fff;opacity:.62;text-shadow:0 1px 8px rgba(0,16,50,.4)}
+.vc-chip{position:absolute;left:0;pointer-events:auto;cursor:pointer;font:600 17px/1 inherit;font-family:inherit;color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:9px 18px;white-space:nowrap;text-shadow:0 1px 8px rgba(0,16,50,.35);animation:vcdrift linear 1 both;will-change:transform,opacity;transition:background .18s}
+.vc-chip:hover,.vc-chip:focus-visible{background:rgba(255,255,255,.3);animation-play-state:paused;outline:0}
+.vc-fin{pointer-events:none;font-weight:500;font-size:14px;opacity:.85}
+.vc-h{display:flex;align-items:center;gap:10px;font-size:26px;margin:0 0 6px}
+.vc-new{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--ac);color:#fff}
+.vc-vi{font-size:17px;margin:0 0 8px}.vc-ex{margin:0 0 14px;color:var(--mute,#6b7280);font-style:italic}
+@keyframes vcdrift{0%{transform:translateX(var(--lw));opacity:0}7%{opacity:1}93%{opacity:1}100%{transform:translateX(-110%);opacity:0}}
 /* ---------- màn hẹp ---------- */
 @media (max-width:1000px){.b3-row.two{grid-template-columns:1fr}}
 @media (max-width:760px){
   .t2-hero.b3-sky{padding:28px 22px 24px;border-radius:22px;gap:20px;margin-top:0}
   .b3-sun{left:auto;right:-90px;top:-100px}
   .b3-moon{left:auto;right:24px;top:20px;width:52px;height:52px}.b3-msvg{width:52px;height:52px}
-  .b3-sky .b3-bolt{left:auto;right:30px}
+  .t2-hero.b3-sky{padding-top:92px;padding-bottom:40px}.vc-cnt{left:22px}.vc-chip{font-size:15px;padding:8px 14px}
   .b3-hr{flex-basis:100%}
   .b3-tp{font-size:42px}.b3-wi{width:46px;height:46px}
   .b3-sts{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -12882,13 +12892,94 @@ function b3_skyLayers(st, ld) {
     else if (k === 'cloud' || k === 'fog') s += b3_stars(24) + b3_moon(ld);
   } else if (k === 'sun' || k === 'pcloud') s += '<div class="b3-sun"><i class="b3-rays"></i><i class="b3-glow"></i><i class="b3-disc"></i></div>';
   else if (k === 'cloud' || k === 'fog') s += '<div class="b3-sun dim"><i class="b3-glow"></i></div>';
-  if (k === 'pcloud') s += b3_clouds(3, n ? 'n' : 'w', 3);
-  if (k === 'cloud') s += b3_clouds(6, n ? 'n' : 'g', 7);
-  if (k === 'fog') s += b3_clouds(2, n ? 'n' : 'g', 5) + '<i class="b3-fog f1"></i><i class="b3-fog f2"></i><i class="b3-fog f3"></i>';
-  if (k === 'rain' || k === 'storm') s += b3_clouds(k === 'storm' ? 6 : 5, n ? 'n' : 'd', k === 'storm' ? 11 : 9) + '<i class="b3-rain r1" style="--rain:' + b3_rainTile() + '"></i><i class="b3-rain r2" style="--rain:' + b3_rainTile() + '"></i>';
-  if (k === 'storm') s += '<i class="b3-flash"></i><svg class="b3-bolt" viewBox="0 0 40 90" aria-hidden="true"><path d="M25 2 7 44h12l-6 44 22-52H22z" fill="#FFF6C8"/></svg>';
   return '<div class="b3-skybg" aria-hidden="true">' + s + '<i class="b3-scrim"></i></div>';
 }
+
+
+/* ---------- TỪ VỰNG TIẾNG ANH TRÔI TRÊN BẢNG CHÀO ----------
+   Trình độ A2-B1. Mỗi ngày: VC.NEW từ mới + tối đa VC.REV từ cần ôn, cùng lúc VC.LANES từ trôi.
+   Ôn lại sau 1, 3, 7, 14, 30 ngày. Tiến độ lưu ở Settings (khóa "vocab") nên đồng bộ giữa các máy. */
+const VC = { NEW: 5, REV: 10, LANES: 3, SEC: 24, INT: [1, 3, 7, 14, 30] };
+const VC_WORDS = [["manage","quản lý, xoay xở","She manages a small team of five people."],["improve","cải thiện","I want to improve my English this year."],["decide","quyết định","We decided to move to a new office."],["suggest","gợi ý, đề nghị","Can you suggest a good restaurant nearby?"],["prepare","chuẩn bị","I need to prepare for tomorrow's meeting."],["arrange","sắp xếp, bố trí","Let's arrange a time to meet next week."],["schedule","lịch trình, lên lịch","My schedule is very busy this week."],["deadline","hạn chót","The deadline for the report is Friday."],["appointment","cuộc hẹn","I have a doctor's appointment at ten."],["meeting","cuộc họp","The meeting starts at nine o'clock."],["customer","khách hàng","The customer asked about the price."],["advice","lời khuyên","Can I ask you for some advice?"],["experience","kinh nghiệm, trải nghiệm","She has five years of experience in sales."],["opportunity","cơ hội","This job is a great opportunity for me."],["decision","quyết định (danh từ)","It was a difficult decision to make."],["discuss","thảo luận","We need to discuss the plan together."],["agree","đồng ý","I agree with your idea."],["refuse","từ chối","He refused to answer the question."],["accept","chấp nhận","She accepted the job offer yesterday."],["reduce","giảm","We should reduce our monthly costs."],["increase","tăng","Prices increased by ten percent last year."],["avoid","tránh","Try to avoid eating too much sugar."],["protect","bảo vệ","Wear a hat to protect your face from the sun."],["support","hỗ trợ, ủng hộ","My family always supports my decisions."],["achieve","đạt được","He worked hard to achieve his goal."],["succeed","thành công","If you practise every day, you will succeed."],["fail","thất bại, trượt","I failed the test, but I will try again."],["believe","tin tưởng","I believe you can do it."],["expect","mong đợi, dự kiến","I expect the package to arrive tomorrow."],["imagine","tưởng tượng","Imagine you are on a beach right now."],["remember","nhớ","Do you remember her phone number?"],["forget","quên","I forgot my umbrella at home."],["notice","nhận ra, để ý","Did you notice the new sign outside?"],["realize","nhận ra, hiểu ra","I realized I had made a mistake."],["explain","giải thích","Can you explain how this works?"],["describe","mô tả","Please describe the problem to me."],["recommend","giới thiệu, khuyên dùng","I recommend this book to everyone."],["invite","mời","They invited us to their wedding."],["borrow","mượn","Can I borrow your pen for a minute?"],["lend","cho mượn","Could you lend me some money until Monday?"],["receive","nhận","I received your email this morning."],["deliver","giao hàng, chuyển","They deliver food to your door."],["repair","sửa chữa","I need to repair my phone screen."],["replace","thay thế","We have to replace the old printer."],["measure","đo lường","Use a ruler to measure the table."],["compare","so sánh","Let's compare the prices of the two phones."],["choose","chọn","It is hard to choose between these two colours."],["shout","la hét","Don't shout, I can hear you."],["whisper","thì thầm","She whispered the secret in my ear."],["important","quan trọng","It is important to sleep well."],["difficult","khó khăn","The exam was more difficult than I thought."],["comfortable","thoải mái","This chair is very comfortable."],["convenient","thuận tiện","The apartment is convenient for work."],["available","có sẵn, rảnh","Is this room available next week?"],["necessary","cần thiết","It is not necessary to bring a gift."],["possible","có thể xảy ra","Is it possible to change my seat?"],["dangerous","nguy hiểm","Swimming here is dangerous."],["popular","phổ biến","This song is very popular in Vietnam."],["familiar","quen thuộc","Her face looks familiar to me."],["probably","có lẽ","It will probably rain this evening."],["especially","đặc biệt là","I like fruit, especially mangoes."],["actually","thật ra","Actually, I prefer tea to coffee."],["recently","gần đây","I recently started a new job."],["usually","thường","I usually wake up at six."],["suddenly","đột nhiên","Suddenly, the lights went out."],["carefully","cẩn thận","Please read the contract carefully."],["quickly","nhanh chóng","He quickly finished his homework."],["already","đã (rồi)","I have already eaten lunch."],["anymore","nữa (không còn)","I don't live in that city anymore."],["although","mặc dù","Although it was late, we kept working."],["however","tuy nhiên","I like the house. However, it is too expensive."],["instead","thay vào đó","I stayed home instead of going out."],["without","không có","I can't drink coffee without sugar."],["during","trong suốt","I fell asleep during the film."],["among","giữa (nhiều người/vật)","She is the tallest among her friends."],["beyond","vượt ngoài","The village is just beyond the river."],["health","sức khỏe","Good health is more important than money."],["exercise","tập thể dục","I exercise for thirty minutes every morning."],["diet","chế độ ăn","She is on a healthy diet."],["medicine","thuốc","Take this medicine twice a day."],["headache","đau đầu","I have a terrible headache today."],["fever","sốt","The child has a high fever."],["cough","ho","He has had a cough for a week."],["tired","mệt","I am too tired to go out tonight."],["stressed","căng thẳng","I feel stressed because of work."],["relax","thư giãn","I like to relax by listening to music."],["habit","thói quen","Reading before bed is a good habit."],["neighbour","hàng xóm","My neighbour is very friendly."],["relative","họ hàng","Many relatives came for the holiday."],["mood","tâm trạng","He is in a bad mood today."],["polite","lịch sự","It is polite to say thank you."],["honest","trung thực","Please be honest with me."],["patient","kiên nhẫn","Teachers need to be patient."],["confident","tự tin","She felt confident before the interview."],["nervous","lo lắng, hồi hộp","I was nervous on my first day."],["generous","hào phóng","He is generous with his time."],["shy","nhút nhát","The shy boy hid behind his mother."],["salary","lương","The salary is paid at the end of the month."],["income","thu nhập","Her income has grown this year."],["budget","ngân sách","We have a small budget for this project."],["expensive","đắt","That bag is too expensive for me."],["cheap","rẻ","This hotel is cheap but clean."],["discount","giảm giá","The shop gives a ten percent discount."],["receipt","hóa đơn, biên lai","Keep the receipt in case you need to return it."],["refund","hoàn tiền","I asked for a refund because it was broken."],["bill","hóa đơn (tiền điện, nước)","I paid the electricity bill online."],["save","tiết kiệm, lưu","I try to save some money every month."],["spend","tiêu (tiền), dành (thời gian)","I spend too much time on my phone."],["waste","lãng phí","Don't waste your time on that."],["afford","đủ khả năng chi trả","I can't afford a new car."],["pay attention","chú ý","Please pay attention to the instructions."],["take care of","chăm sóc","She takes care of her grandmother."],["look forward to","mong chờ","I look forward to seeing you soon."],["give up","từ bỏ","Don't give up, you are almost there."],["find out","tìm ra, biết được","I found out the answer yesterday."],["run out of","hết (cạn)","We have run out of milk."],["set up","thiết lập, dựng lên","He set up a new company last year."],["turn off","tắt","Please turn off the lights when you leave."],["fill in","điền vào","Fill in this form with your details."],["get along with","hòa hợp với","I get along well with my colleagues."],["come up with","nghĩ ra","She came up with a clever idea."]];
+const vcSt = { lanes: [], q: 0, lw: 0 };
+function vcToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function vcAddDays(ds, n) { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function vcLoad() {
+  let v = {}; try { v = JSON.parse(S.settings.vocab || '{}') || {}; } catch (e) { v = {}; }
+  if (!v.w) v.w = {}; if (!v.done) v.done = [];
+  const t = vcToday();
+  if (v.day !== t) {
+    /* ngày mới: gom từ cần ôn (đến hạn, cũ nhất trước) rồi thêm từ mới theo thứ tự danh sách */
+    const rev = Object.keys(v.w).filter(k => v.w[k].d <= t).sort((a, b) => v.w[a].d < v.w[b].d ? -1 : 1).slice(0, VC.REV);
+    const fresh = VC_WORDS.map(r => r[0]).filter(k => !v.w[k]).slice(0, VC.NEW);
+    v.day = t; v.list = rev.concat(fresh); v.done = [];
+    save('Settings', { key: 'vocab', value: JSON.stringify(v) }, { silent: true });
+  }
+  return v;
+}
+function vcPending(v) { return (v.list || []).filter(k => v.done.indexOf(k) < 0); }
+function vcRow(k) { return VC_WORDS.find(r => r[0] === k); }
+function vcPick(v, skip) {
+  const p = vcPending(v).filter(k => skip.indexOf(k) < 0);
+  if (!p.length) return null;
+  vcSt.q = (vcSt.q + 1) % 1000; return p[vcSt.q % p.length];
+}
+function vcMount() {
+  const layer = document.querySelector('.vc-layer'); if (!layer) return;
+  if (setting('show_vocab', '1') === '0') { layer.style.display = 'none'; return; }
+  if (layer.dataset.m === '1') return; layer.dataset.m = '1';
+  const v = vcLoad(); const pend = vcPending(v);
+  const lw = layer.clientWidth || 800; const narrow = lw < 760;
+  const n = Math.min(narrow ? 2 : VC.LANES, Math.max(pend.length, 1)); const sec = narrow ? 18 : VC.SEC;
+  const tops = narrow ? [10, 46] : [8, 38, 68];
+  const now = Date.now(); const used = [];
+  let h = '<div class="vc-cnt">Từ vựng hôm nay · ' + v.done.length + '/' + (v.list || []).length + '</div>';
+  if (!pend.length) h += '<span class="vc-chip vc-fin" style="top:' + tops[0] + 'px;--lw:' + lw + 'px;animation-duration:' + sec + 's">Xong từ vựng hôm nay</span>';
+  else for (let i = 0; i < n; i++) {
+    const old = vcSt.lanes[i]; let k = old && pend.indexOf(old.k) >= 0 && used.indexOf(old.k) < 0 ? old.k : vcPick(v, used);
+    if (!k || used.indexOf(k) >= 0) continue; used.push(k);
+    const t0 = old && old.k === k ? old.t0 : now - (i * sec * 1000) / n; vcSt.lanes[i] = { k, t0 };
+    const el = Math.max(0, Math.min(sec - 0.5, (now - t0) / 1000));
+    h += '<button type="button" class="vc-chip" data-act="vc-open" data-k="' + esc(k) + '" data-lane="' + i + '" style="top:' + tops[i] + 'px;--lw:' + lw + 'px;animation-duration:' + sec + 's;animation-delay:-' + el.toFixed(1) + 's">' + esc(k) + '</button>';
+  }
+  layer.innerHTML = h;
+  layer.onanimationend = e => {
+    const c = e.target.closest('.vc-chip'); if (!c) return;
+    const v2 = vcLoad(); const i = +c.dataset.lane; const others = vcSt.lanes.map(l => l && l.k).filter((x, j) => j !== i);
+    const k = vcPick(v2, others);
+    if (!k) { c.remove(); return; }
+    vcSt.lanes[i] = { k, t0: Date.now() }; c.textContent = k; c.dataset.k = k;
+    c.style.animation = 'none'; c.style.animationDelay = '0s'; void c.offsetWidth; c.style.animation = '';
+  };
+}
+function vcSay(txt) {
+  try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+ACT['vc-open'] = el => {
+  const k = el.dataset.k; const r = vcRow(k); if (!r) return;
+  const v = vcLoad(); const nw = !v.w[k];
+  openModal('<h3 class="vc-h">' + esc(r[0]) + (nw ? '<span class="vc-new">Từ mới</span>' : '') + '</h3>' +
+    '<p class="vc-vi">' + esc(r[1]) + '</p><p class="vc-ex">“' + esc(r[2]) + '”</p>' +
+    '<button type="button" class="btn ghost sm" data-act="vc-say" data-k="' + esc(k) + '">Nghe phát âm</button>' +
+    '<div class="m-foot"><button class="btn ghost" data-act="vc-no" data-k="' + esc(k) + '">Chưa nhớ</button><span class="grow"></span><button class="btn" data-act="vc-ok" data-k="' + esc(k) + '">Đã nhớ</button></div>');
+  vcSay(r[0]);
+};
+ACT['vc-say'] = el => { const r = vcRow(el.dataset.k); if (r) { vcSay(r[0] + '. ' + r[2]); } };
+function vcAnswer(k, ok) {
+  const v = vcLoad(); const w = v.w[k] || { b: 0 };
+  if (ok) { w.d = vcAddDays(vcToday(), VC.INT[Math.min(w.b, VC.INT.length - 1)]); w.b = w.b + 1; }
+  else { w.b = 0; w.d = vcAddDays(vcToday(), 1); }
+  v.w[k] = w; if (v.done.indexOf(k) < 0) v.done.push(k);
+  save('Settings', { key: 'vocab', value: JSON.stringify(v) }, { silent: true });
+  closeModal();
+  document.querySelectorAll('.vc-chip').forEach(c => { if (c.dataset.k === k) c.remove(); });
+  const cnt = document.querySelector('.vc-cnt'); if (cnt) cnt.textContent = 'Từ vựng hôm nay · ' + v.done.length + '/' + v.list.length;
+  vcSt.lanes = vcSt.lanes.map(l => l && l.k === k ? null : l);
+  const layer = document.querySelector('.vc-layer'); if (layer) { layer.dataset.m = ''; vcMount(); }
+}
+ACT['vc-ok'] = el => vcAnswer(el.dataset.k, true);
+ACT['vc-no'] = el => vcAnswer(el.dataset.k, false);
+setInterval(vcMount, 700);
 
 /* ---------- đường mặt trời 24 giờ ---------- */
 function b3_sunPath(st) {
@@ -12978,6 +13069,7 @@ t2Hero = function (D) {
   const live = showWx && st.has;
   const sky = live ? ' data-sky="' + st.kind + '" data-tod="' + (st.night ? 'n' : st.dusk ? 'k' : 'd') + '"' : ' data-sky="plain" data-tod="' + (st.night ? 'n' : 'd') + '"';
   return '<section class="t2-hero b3-sky"' + sky + '>' + (live ? b3_skyLayers(st, lu.d) : b3_skyLayers({ kind: st.night ? 'sun' : 'none', night: st.night }, lu.d)) +
+    '<div class="vc-layer" aria-label="Từ vựng tiếng Anh"></div>' +
     '<div class="t2-hl"><h1 data-go="cal:D:' + D.t + '"><span class="dw">' + DOWT[d.getDay()] + ',</span><br><span class="dd">' + d.getDate() + ' tháng ' + (d.getMonth() + 1) + '</span></h1><p class="t2-say">' + say + '</p></div>' +
     '<div class="t2-hr b3-hr">' + (showWx ? wxRow + '<div class="b3-pw">' + b3_sunPath(st) + '</div>' : '<div class="b3-wx"><span class="b3-wm"><span>' + city + '</span><span>' + lunar + '</span></span></div>') +
     '<div class="t2-cds">' + b3_cdChips(d) + '<button type="button" class="t2-cdadd" data-act="cd-open" data-tip="Thêm ngày quan trọng" aria-label="Thêm ngày quan trọng">' + ic('plus') + '</button></div>' +
