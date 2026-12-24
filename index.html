@@ -1870,6 +1870,7 @@ kbd { font: 600 11px/1 var(--body); padding: 3px 7px; border-radius: 7px; backgr
 .cv-hov{position:absolute;left:3px;right:3px;height:calc(var(--ppm) / 2);border-radius:9px;pointer-events:none;z-index:1;background:color-mix(in srgb,var(--ac) 9%,transparent);border:1px dashed color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac);font-size:11px;font-weight:800;display:flex;align-items:center;padding-left:6px}
 .cv-hov span{display:flex;align-items:center;gap:4px}.cv-hov svg.i{width:12px;height:12px;stroke-width:3}
 .cv-ghost{position:absolute;left:3px;right:3px;border-radius:11px;pointer-events:none;z-index:7;padding:3px 8px;font-size:12px;color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 32%,transparent),color-mix(in srgb,var(--ac) 12%,transparent));border:2px dashed var(--ac)}
+.cv-drop{outline:2px dashed var(--ac);outline-offset:-2px;background:color-mix(in srgb,var(--ac) 14%,transparent)!important}
 body.cv-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cv-flash{animation:cvFlash 1.1s ease 3}
 @keyframes cvFlash{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--ac)}}
@@ -9115,7 +9116,7 @@ const CVA = {
   pick: el => cvPick(el.dataset.date),
   openday: el => { S.calDate = el.dataset.date; S.calView = 'day'; CV.anim = 'f'; CV.scroll = null; cvClosePop(); render(); },
   ev: el => { if (Date.now() - (CV.dragEnd || 0) < 350) return; cvClosePop(); openEventModal({ id: el.dataset.id }); },
-  rm: el => { cvClosePop(); openReminderModal({ id: el.dataset.id }); },
+  rm: el => { if (Date.now() - (CV.dragEnd || 0) < 350) return; cvClosePop(); openReminderModal({ id: el.dataset.id }); },
   rmtog: el => { toggleTask(el.dataset.id); },
   evdone: el => cvEvDone(el.dataset.id),
   plus: (el, e) => { const r = el.getBoundingClientRect(); cvQuick({ date: el.dataset.date }, r.left, r.bottom); },
@@ -9144,6 +9145,7 @@ const CVA = {
 };
 window.addEventListener('click', e => {
   const t = e.target; if (!t || !t.closest) return;
+  if (Date.now() - (CV.dragEnd || 0) < 350 && t.closest('.cv-it,.cv-rmr,.cv-ev,.cv-c,.cv-ad')) { e.stopPropagation(); return; }
   const menu = document.querySelector('.cv-menu:not([hidden])'); if (menu && !t.closest('.cv-addw')) menu.hidden = true;
   const pop = document.querySelector('.cv-pop');
   if (pop && !t.closest('.cv-pop') && !t.closest('[data-cv="plus"],[data-cv="more"],[data-cv="adadd"]') && !t.closest('.ov') && Date.now() - (CV.dragEnd || 0) > 350) cvClosePop();
@@ -9193,12 +9195,20 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('pointerdown', e => {
   if (S.route !== 'cal' || e.button || e.pointerType === 'touch') return;
   const t = e.target; if (!t.closest) return;
-  const ds = +setting('day_start', 5) * 60, de = +setting('day_end', 23) * 60;
   const evEl = t.closest('.cv-ev');
-  if (evEl && !t.closest('.cv-evk')) {
+  if (evEl && t.closest('.cv-rz')) {
     const b = byId('Blocks', evEl.dataset.id); if (!b) return; cvClosePop();
-    CVD = { mode: t.closest('.cv-rz') ? 'rz' : 'mv', el: evEl, b, x: e.clientX, y: e.clientY, moved: false, cols: Array.prototype.slice.call(document.querySelectorAll('.cv-col')), home: evEl.parentNode, top0: parseFloat(evEl.style.top) || 0 };
+    CVD = { mode: 'rz', el: evEl, b, x: e.clientX, y: e.clientY, moved: false };
     try { evEl.setPointerCapture(e.pointerId); } catch (x) {}
+    return;
+  }
+  /* kéo-thả để chuyển giờ / chuyển ngày: sự kiện (lưới giờ, hàng cả ngày, lịch tháng) và nhắc việc */
+  const src = t.closest('.cv-ev,.cv-rmr,.cv-it');
+  if (src && !t.closest('.cv-evk,.cv-ck')) {
+    const isRm = src.dataset.cv === 'rm', table = isRm ? 'Tasks' : 'Blocks';
+    const row = byId(table, src.dataset.id); if (!row) return;
+    const r = src.getBoundingClientRect(); const inGrid = !!src.closest('.cv-col');
+    CVD = { mode: 'mv', el: src, table, row, isRm, x: e.clientX, y: e.clientY, moved: false, inGrid, offY: inGrid ? e.clientY - r.top : 8, w: r.width, h: r.height, lock: !isRm && ln_isRec(row) };
     return;
   }
   const col = t.closest('.cv-col');
@@ -9209,11 +9219,55 @@ document.addEventListener('pointerdown', e => {
     e.preventDefault();
   }
 });
+/* đích kéo: cột giờ, hàng cả ngày hoặc ô ngày của lịch tháng */
+function cvDropTarget(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY); if (!el || !el.closest) return null;
+  const col = el.closest('.cv-col'); if (col) return { k: 'col', el: col, date: col.dataset.date };
+  const ad = el.closest('.cv-ad'); if (ad) return { k: 'ad', el: ad, date: ad.dataset.date };
+  const c = el.closest('.cv-c'); if (c) return { k: 'mo', el: c, date: c.dataset.date };
+  return null;
+}
+function cvDropCalc(D, e, tg) {
+  const ds = +setting('day_start', 5) * 60, de = +setting('day_end', 23) * 60, o = D.row;
+  const timedEv = !D.isRm && !cvIsAll(o);
+  const dur = D.isRm ? 30 : timedEv ? Math.max(15, toMin(o.end) - toMin(o.start)) : 60;
+  const res = { date: tg.date, k: tg.k };
+  if (tg.k === 'col') {
+    const raw = cvYMin(tg.el, e.clientY - D.offY);
+    const s = Math.min(de - dur, Math.max(ds, cvSnap(raw, 15)));
+    res.s = s; res.dur = dur; res.lab = D.isRm ? fromMin(s) : fromMin(s) + '–' + fromMin(s + dur);
+  } else if (tg.k === 'ad') res.lab = 'Cả ngày';
+  else res.lab = dm(tg.date);
+  return res;
+}
 document.addEventListener('pointermove', e => {
   if (!CVD) return; const D = CVD;
   const dx = e.clientX - D.x, dy = e.clientY - D.y;
   if (!D.moved && Math.hypot(dx, dy) < 5) return;
   const ds = +setting('day_start', 5) * 60, de = +setting('day_end', 23) * 60;
+  if (D.mode === 'mv') {
+    if (D.lock) { if (!D.warned) { D.warned = true; toast('Mục lặp theo lịch âm: muốn đổi ngày hãy bấm vào mục để sửa'); } return; }
+    if (!D.moved) {
+      D.moved = true; document.body.classList.add('cv-dragging'); cvClosePop();
+      const f = D.el.cloneNode(true); f.classList.add('cv-fly'); f.removeAttribute('data-cv'); f.removeAttribute('data-peek');
+      f.style.cssText += ';position:fixed;pointer-events:none;z-index:99999;margin:0;width:' + Math.max(130, Math.min(260, D.w)) + 'px;height:' + (D.isRm || !D.inGrid ? Math.max(24, D.h) : Math.min(D.h, 90)) + 'px;left:0;top:0;transform:none;opacity:.94;box-shadow:0 16px 30px -10px rgba(0,0,0,.45)';
+      document.body.appendChild(f); D.fly = f; D.el.style.opacity = '.35';
+      const loop = () => {
+        if (CVD !== D) return;
+        const bd = document.querySelector('.cv-wk-bd');
+        if (bd && D.lastY !== undefined) {
+          const r = bd.getBoundingClientRect();
+          if (D.lastY > r.bottom - 36 && D.lastY < r.bottom + 40) bd.scrollTop += 10;
+          else if (D.lastY < r.top + 36 && D.lastY > r.top - 10 && bd.scrollTop > 0) bd.scrollTop -= 10;
+          if (D.lastE) cvFlyUpdate(D, D.lastE);
+        }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    D.lastY = e.clientY; D.lastE = e; cvFlyUpdate(D, e);
+    return;
+  }
   if (!D.moved) { D.moved = true; document.body.classList.add('cv-dragging'); if (D.el) D.el.classList.add('drag'); }
   if (D.mode === 'new') {
     const m1 = Math.max(ds, Math.min(de, cvYMin(D.col, e.clientY))); const a = cvSnap(Math.min(D.m0, m1), 15), b = cvSnap(Math.max(D.m0, m1), 15);
@@ -9223,37 +9277,60 @@ document.addEventListener('pointermove', e => {
     document.querySelectorAll('.cv-hov').forEach(h => h.remove());
     return;
   }
-  const o = D.b, dur = toMin(o.end) - toMin(o.start); const dmin = cvSnap(dy / PPM * 60, 15);
-  if (D.mode === 'rz') {
-    const ne = Math.min(de, Math.max(toMin(o.start) + 15, toMin(o.end) + dmin)); D.ne = ne;
-    D.el.style.height = Math.max(22, (ne - toMin(o.start)) / 60 * PPM - 2) + 'px'; D.lab = fromMin(toMin(o.start)) + '–' + fromMin(ne);
-  } else {
-    const ns = Math.min(de - dur, Math.max(ds, toMin(o.start) + dmin)); D.ns = ns;
-    D.el.style.top = ((ns - ds) / 60 * PPM) + 'px';
-    const col = D.cols.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
-    if (col) { D.target = col; D.el.style.transform = 'translateX(' + (col.getBoundingClientRect().left - D.home.getBoundingClientRect().left) + 'px)'; D.el.style.zIndex = 8; }
-    D.lab = fromMin(ns) + '–' + fromMin(ns + dur);
-  }
+  const o = D.b, dmin = cvSnap(dy / PPM * 60, 15);
+  const ne = Math.min(de, Math.max(toMin(o.start) + 15, toMin(o.end) + dmin)); D.ne = ne;
+  D.el.style.height = Math.max(22, (ne - toMin(o.start)) / 60 * PPM - 2) + 'px'; D.lab = fromMin(toMin(o.start)) + '–' + fromMin(ne);
   const sm = D.el.querySelector('.et small'); if (sm && D.lab) sm.textContent = D.lab;
 });
+function cvFlyClear() { document.querySelectorAll('.cv-drop').forEach(x => x.classList.remove('cv-drop')); document.querySelectorAll('.cv-ghost.mv').forEach(x => x.remove()); }
+function cvFlyUpdate(D, e) {
+  const f = D.fly; if (!f) return;
+  f.style.left = (e.clientX - 40) + 'px'; f.style.top = (e.clientY - D.offY) + 'px';
+  cvFlyClear(); D.drop = null;
+  const tg = cvDropTarget(e); if (!tg) return;
+  const c = cvDropCalc(D, e, tg); D.drop = c;
+  if (tg.k === 'col') {
+    const ds = +setting('day_start', 5) * 60; const g = document.createElement('div'); g.className = 'cv-ghost mv';
+    g.style.top = ((c.s - ds) / 60 * PPM) + 'px'; g.style.height = Math.max(22, c.dur / 60 * PPM - 2) + 'px'; g.innerHTML = '<b>' + c.lab + '</b>'; tg.el.appendChild(g);
+  } else tg.el.classList.add('cv-drop');
+}
+function cvFlyEnd(D) { if (D.fly) D.fly.remove(); if (D.el) D.el.style.opacity = ''; cvFlyClear(); }
 document.addEventListener('pointerup', e => {
   if (!CVD) return; const D = CVD; CVD = null; document.body.classList.remove('cv-dragging');
   if (D.mode === 'new') {
     try { D.col.releasePointerCapture(e.pointerId); } catch (x) {}
     const g = D.col.querySelector('.cv-ghost'); CV.dragEnd = Date.now();
-    const date = D.col.dataset.date; const ds = +setting('day_start', 5) * 60;
+    const date = D.col.dataset.date;
     if (!D.moved) { const m = Math.floor(D.m0 / 30) * 30; cvQuick({ date, start: fromMin(Math.max(0, m)) }, e.clientX, e.clientY); }
     else { cvQuick({ date, start: fromMin(D.s), end: fromMin(Math.min(1439, D.e)) }, e.clientX, e.clientY); if (g) D.col.appendChild(g); }
+    return;
+  }
+  if (D.mode === 'mv') {
+    if (!D.moved) return;
+    CV.dragEnd = Date.now(); cvFlyEnd(D);
+    const c = D.drop; if (!c) return;
+    const row = Object.assign({}, D.row); const o = D.row;
+    if (D.isRm) {
+      row.due = c.date;
+      if (c.k === 'col') row.due_time = fromMin(c.s); else if (c.k === 'ad') row.due_time = '';
+      if (row.due === o.due && (row.due_time || '') === (o.due_time || '')) return;
+      save('Tasks', row); toast('Đã chuyển nhắc việc sang ' + dm(c.date) + (row.due_time ? ' lúc ' + row.due_time : ''));
+    } else {
+      row.date = c.date;
+      if (c.k === 'col') { row.start = fromMin(c.s); row.end = fromMin(Math.min(1439, c.s + c.dur)); }
+      else if (c.k === 'ad') { row.start = '00:00'; row.end = '23:59'; }
+      if (row.date === o.date && row.start === o.start && row.end === o.end) return;
+      save('Blocks', row); toast('Đã chuyển sự kiện sang ' + dm(c.date) + (cvIsAll(row) ? '' : ' lúc ' + row.start));
+    }
     return;
   }
   try { D.el.releasePointerCapture(e.pointerId); } catch (x) {}
   if (!D.moved) return;
   CV.dragEnd = Date.now(); const row = Object.assign({}, D.b);
-  if (D.mode === 'rz') { if (D.ne) row.end = fromMin(D.ne); }
-  else { if (D.ns !== undefined) { const dur = toMin(D.b.end) - toMin(D.b.start); row.start = fromMin(D.ns); row.end = fromMin(D.ns + dur); } if (D.target) row.date = D.target.dataset.date; }
+  if (D.ne) row.end = fromMin(D.ne);
   save('Blocks', row);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && CVD) { const D = CVD; CVD = null; document.body.classList.remove('cv-dragging'); cvClosePop(); if (S.route === 'cal') render(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && CVD) { const D = CVD; CVD = null; document.body.classList.remove('cv-dragging'); cvFlyEnd(D); cvClosePop(); if (S.route === 'cal') render(); } }, true);
 
 /* ---- 75_projects.js ---- */
 /* =====================================================================
